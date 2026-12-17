@@ -159,6 +159,36 @@ logged `engineAccel` plus a margin, then raise P until spin is controlled
 without bogging the launch. Settings: Traction Control by Engine Acceleration
 (menu next to the slip traction control tables).
 
+## Passive traction control
+
+`PassiveTractionControl` (`firmware/controllers/modules/passive_tc/`,
+`[tag:passive_tc]`, overview in `passive_tc.h`) applies a pre-calibrated profile
+by time since launch, without comparing wheels. It is off unless
+`passiveTcEnabled` and acts only during Run, because it needs t = 0; an
+unconfirmed launch (`launchUnconfirmed`) still acts.
+
+- **Tables**, by drag gear (`dragGearFallback` when unknown) and time since
+  launch: `passiveTcTimingTable` (timing added; negative removes timing) and
+  `passiveTcCutTable` (spark cut %).
+- **Target curve** (`passiveTcSource`: Tables only, Engine RPM, Output shaft,
+  Both): the speed is compared with `passiveTcCurveRpm` or `passiveTcCurveShaft`
+  by time since launch. Above the curve plus `passiveTcBand`, the reduction is
+  `passiveTcP` per 100 rpm of excess (Both: the larger excess,
+  `passiveTcExcess`). It rises at once and returns at `passiveTcRecoveryRate`
+  (%/s; 0 returns at once). 0..100 % removes timing up to `passiveTcMaxRetard`,
+  100..200 % cuts sparks up to `passiveTcMaxCut`.
+- An invalid output shaft speed disables the shaft curve and sets
+  `passiveTcShaftInvalid`; with Both the engine RPM curve continues.
+- The table and curve cuts are summed (up to 100 %) and go through the torque
+  reduction arbiter (`TorqueReductionOwner::PassiveTraction` = 9, on the limiter
+  selected by `useHardSkipInTraction`). The timing change (`passiveTcTiming`) is
+  added to the running advance.
+
+Boost and throttle by time since launch use the existing blends with the "Time
+since launch" axis. The default curves are 15000 rpm, so selecting a curve
+source reduces nothing until the curve is filled from a good run. Settings:
+Passive Traction Control (by time), next to the other traction control entries.
+
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and
@@ -175,3 +205,7 @@ arbiter, the timing and boost target adders and the GPPWM channel.
 `unit_tests/tests/test_engine_accel_tc.cpp` covers the default, the Run gate,
 retard then cut, the arbiter channels, the integral, the gear/time limit and
 the fallback gear, shift blanking, the noise fault, invalid RPM and burnout.
+`unit_tests/tests/test_passive_tc.cpp` covers the default, the Run gate, the
+tables by gear and time with the fallback gear, the arbiter and timing, the
+engine RPM curve and band, summed cuts, the recovery rate, the output shaft
+curve with an invalid shaft, and an unconfirmed launch.

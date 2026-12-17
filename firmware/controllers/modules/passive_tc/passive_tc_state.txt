@@ -1,0 +1,16 @@
+struct_no_prefix passive_tc_state_s
+
+	bit passiveTcArmed;Passive TC: armed
+	bit passiveTcActive;Passive TC: reducing
+	bit passiveTcShaftInvalid;Passive TC: shaft speed invalid
+
+	float passiveTcTableTiming;Passive TC: table timing;"deg", 1, 0, -40, 40, 1
+	float passiveTcTableCut;Passive TC: table cut;"%", 1, 0, 0, 100, 1
+	float passiveTcRpmTarget;Passive TC: RPM curve;"rpm", 1, 0, 0, 15000, 0
+	float passiveTcShaftTarget;Passive TC: shaft curve;"rpm", 1, 0, 0, 15000, 0
+	float passiveTcExcess;Passive TC: excess over band;"rpm", 1, 0, 0, 15000, 0
+	float passiveTcReduction;Passive TC: curve reduction;"%", 1, 0, 0, 200, 1
+	float passiveTcTiming;Passive TC: timing change;"deg", 1, 0, -60, 40, 1
+	float passiveTcCut;Passive TC: spark cut;"%", 1, 0, 0, 100, 1
+
+end_struct

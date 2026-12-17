@@ -1032,6 +1032,14 @@ enum class drag_gear_source_e : uint8_t {
 	Lua = 2,
 };
 
+// passiveTcSource in passive_tc_engineConfiguration.txt: append only.
+enum class passive_tc_source_e : uint8_t {
+	TablesOnly = 0,
+	EngineRpm = 1,
+	OutputShaft = 2,
+	Both = 3,
+};
+
 enum class fuel_pump_mode_e : uint8_t {
 	Single = 0,
 	Dual = 1,

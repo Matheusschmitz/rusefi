@@ -115,6 +115,10 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
     const float accelRetard = engine->module<EngineAccelTractionControl>().unmock().getTimingRetard();
     advanceAngle -= accelRetard;
     engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::EngineAccel, accelRetard);
+    // [tag:passive_tc] timing by time since launch, negative removes timing
+    const float passiveTiming = engine->module<PassiveTractionControl>().unmock().getTimingAdder();
+    advanceAngle += passiveTiming;
+    engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::PassiveTraction, -passiveTiming);
   }
 #endif // EFI_LAUNCH_CONTROL
 

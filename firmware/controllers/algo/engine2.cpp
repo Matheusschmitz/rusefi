@@ -39,6 +39,7 @@ void EngineState::updateSparkSkip() {
 	requests.burnout = engine->module<BurnoutController>().unmock().getSparkSkipRatio();
 	requests.gearLimit = engine->module<DragSequencer>().unmock().getGearSparkSkipRatio();
 	requests.engineAccel = engine->module<EngineAccelTractionControl>().unmock().getSparkSkipRatio();
+	requests.passiveTraction = engine->module<PassiveTractionControl>().unmock().getSparkSkipRatio();
 	engine->torqueReductionArbiter.updateSparkCut(requests);
 #endif // EFI_LAUNCH_CONTROL
 }

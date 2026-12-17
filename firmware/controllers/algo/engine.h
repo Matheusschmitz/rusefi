@@ -36,6 +36,7 @@
 #include "burnout.h"
 #include "drag_sequencer.h"
 #include "engine_accel_tc.h"
+#include "passive_tc.h"
 #include "shift_torque_reduction_controller.h"
 #include "torque_reduction_arbiter.h"
 #include "nitrous_controller.h"
@@ -209,6 +210,8 @@ public:
         DragSequencer,
         // after DragSequencer, whose state, gear and time since launch it reads
         EngineAccelTractionControl,
+        // after DragSequencer, whose state, gear and time since launch it reads
+        PassiveTractionControl,
 #endif // EFI_LAUNCH_CONTROL
 #if EFI_LTFT_CONTROL
         LongTermFuelTrim,

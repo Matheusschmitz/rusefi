@@ -10,9 +10,9 @@
  *
  * Combination rule: the legacy one, kept identical so existing tunes behave the same
  * (see TorqueReductionArbiter.legacyEquivalence):
- *  - soft limiter: Lua soft request, plus traction and engine acceleration traction control
- *    unless useHardSkipInTraction
- *  - hard limiter: Lua hard request, plus both traction requests if useHardSkipInTraction, plus launch,
+ *  - soft limiter: Lua soft request, plus traction, engine acceleration and passive traction
+ *    control unless useHardSkipInTraction
+ *  - hard limiter: Lua hard request, plus the three traction requests if useHardSkipInTraction, plus launch,
  *    shift torque reduction, rolling launch, burnout and the per-gear RPM limit
  * Requests are 0..1 ratios and are summed without clamping; a target of 1 or more cuts every
  * spark the limiter is allowed to cut.
@@ -37,6 +37,7 @@ enum class TorqueReductionOwner : uint8_t {
 	Burnout = 6,
 	Gear = 7,
 	EngineAccel = 8,
+	PassiveTraction = 9,
 };
 
 struct SparkCutRequests {
@@ -50,6 +51,8 @@ struct SparkCutRequests {
 	float gearLimit = 0;
 	// [tag:engine_accel_tc] uses the traction limiter selection
 	float engineAccel = 0;
+	// [tag:passive_tc] uses the traction limiter selection
+	float passiveTraction = 0;
 };
 
 struct SparkCutDecision {
