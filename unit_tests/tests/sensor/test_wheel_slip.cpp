@@ -45,4 +45,19 @@ TEST_F(WheelSlipFromAuxSpeed, multiplierScalesFirstSpeed) {
 	EXPECT_NEAR(1.0f, slip.Value, EPS4D);
 }
 
+// [tag:traction_invalid_slip] With both speeds at zero (standstill) the ratio is undefined.
+TEST_F(WheelSlipFromAuxSpeed, bothSpeedsZero) {
+	auto slip = slipFor(0, 0);
+	// current behavior: 0 / 0 is reported as a valid NaN ratio
+	EXPECT_TRUE(slip.Valid);
+	EXPECT_TRUE(std::isnan(slip.Value));
+}
+
+TEST_F(WheelSlipFromAuxSpeed, secondSpeedZero) {
+	auto slip = slipFor(20, 0);
+	// current behavior: division by zero is reported as a valid infinite ratio
+	EXPECT_TRUE(slip.Valid);
+	EXPECT_TRUE(std::isinf(slip.Value));
+}
+
 } // namespace
