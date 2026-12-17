@@ -111,6 +111,10 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
     const float gearTiming = engine->module<DragSequencer>().unmock().getGearTimingAdder();
     advanceAngle += gearTiming;
     engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::Gear, -gearTiming);
+    // [tag:engine_accel_tc] timing part of the engine acceleration traction control
+    const float accelRetard = engine->module<EngineAccelTractionControl>().unmock().getTimingRetard();
+    advanceAngle -= accelRetard;
+    engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::EngineAccel, accelRetard);
   }
 #endif // EFI_LAUNCH_CONTROL
 

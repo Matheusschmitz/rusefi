@@ -336,6 +336,14 @@ Usages:
     engineModule: DragSequencer
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
+  - name: engine_accel_tc_state
+    java: EngineAccelTc.java
+    folder: controllers/modules/engine_accel_tc
+    prepend: integration/rusefi_config_shared.txt
+    output_name: engine_accel_tc
+    engineModule: EngineAccelTractionControl
+    conditional_compilation: "EFI_LAUNCH_CONTROL"
+
   - name: burst_knock_state
     java: BurstKnock.java
     folder: controllers/modules/burst_knock

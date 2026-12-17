@@ -1,0 +1,16 @@
+struct_no_prefix engine_accel_tc_state_s
+
+	bit engineAccelTcActive;Accel TC: reducing
+	bit engineAccelTcArmed;Accel TC: armed
+	bit engineAccelTcBlanking;Accel TC: shift blanking
+	bit engineAccelNoiseFault;Accel TC: noisy RPM fault
+	bit engineAccelRpmInvalid;Accel TC: RPM invalid
+
+	float engineAccel;Accel TC: engine accel;"rpm/s", 1, 0, -30000, 30000, 0
+	float engineAccelLimit;Accel TC: accel limit;"rpm/s", 1, 0, 0, 30000, 0
+	float engineAccelTcReduction;Accel TC: reduction;"%", 1, 0, 0, 200, 1
+	float engineAccelTcRetard;Accel TC: timing retard;"deg", 1, 0, 0, 60, 1
+	float engineAccelTcCut;Accel TC: spark cut;"%", 1, 0, 0, 100, 1
+	uint8_t engineAccelDiscardCount;Accel TC: discarded samples
+
+end_struct

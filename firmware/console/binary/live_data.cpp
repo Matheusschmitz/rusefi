@@ -387,6 +387,15 @@ const drag_sequencer_state_s* getLiveData(size_t) {
 }
 
 template<>
+const engine_accel_tc_state_s* getLiveData(size_t) {
+#if EFI_LAUNCH_CONTROL
+	return &engine->module<EngineAccelTractionControl>().unmock();
+#else
+	return nullptr;
+#endif
+}
+
+template<>
 const burst_knock_state_s* getLiveData(size_t) {
 	return &engine->module<BurstKnock>().unmock();
 }

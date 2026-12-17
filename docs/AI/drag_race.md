@@ -128,6 +128,37 @@ the sequencer disabled the per-gear controls are neutral. Per gear:
 `dragGear` is also the GPPWM channel "Drag gear" (`GPPWM_DragGear`). Settings:
 Drag Gear dialog (menu next to Burnout).
 
+## Traction control by engine acceleration
+
+`EngineAccelTractionControl` (`firmware/controllers/modules/engine_accel_tc/`,
+`[tag:engine_accel_tc]`, overview in `engine_accel_tc.h`) limits how fast RPM
+rises, without wheel speed sensors. It is off unless `engineAccelTcEnabled`.
+
+- **Derivative**: `engineAccel` is the RPM derivative at the fast callback rate,
+  low-pass filtered at `engineAccelFilterHz` (0 = raw). A sample above
+  `engineAccelMaxPhysical` (0 = no check) is discarded
+  (`engineAccelDiscardCount`); ten consecutive discards latch
+  `engineAccelNoiseFault` until the engine stops.
+- **Limit**: `engineAccelLimitTable`, by drag gear (`dragGearFallback` when the
+  gear is unknown) and time since launch (`engineAccelLimit`).
+- **Reduction** (`engineAccelTcReduction`, 0..200 %): `engineAccelTcP` times the
+  excess in 1000 rpm/s plus an integral (`engineAccelTcI` per second) that grows
+  above the limit, decays below it and does not wind up while saturated.
+  0..100 % removes timing up to `engineAccelTcMaxRetard`; 100..200 % cuts sparks
+  up to `engineAccelTcMaxCut` through the torque reduction arbiter
+  (`TorqueReductionOwner::EngineAccel` = 8, on the limiter selected by
+  `useHardSkipInTraction`, like slip traction control).
+- **Gates**: armed only during Run unless `engineAccelTcOutsideRun`; never
+  during burnout or with invalid RPM (`engineAccelRpmInvalid`, which also clears
+  the derivative). A drag gear change or an active flat shift starts
+  `engineAccelShiftBlanking`, during which the reduction is reset
+  (`engineAccelTcBlanking`).
+
+Setup: log a few good runs with P and I at 0, fill the limit table with the
+logged `engineAccel` plus a margin, then raise P until spin is controlled
+without bogging the launch. Settings: Traction Control by Engine Acceleration
+(menu next to the slip traction control tables).
+
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and
@@ -141,3 +172,6 @@ the Lua reload. `unit_tests/tests/test_drag_gear.cpp` covers the detected-gear
 confirmation, the shift counter (flat shift, RPM drop, interval, cap, Run only),
 the fallback gear, the Lua source and reload, the per-gear RPM limit through the
 arbiter, the timing and boost target adders and the GPPWM channel.
+`unit_tests/tests/test_engine_accel_tc.cpp` covers the default, the Run gate,
+retard then cut, the arbiter channels, the integral, the gear/time limit and
+the fallback gear, shift blanking, the noise fault, invalid RPM and burnout.

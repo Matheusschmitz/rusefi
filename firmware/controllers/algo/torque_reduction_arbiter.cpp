@@ -12,9 +12,9 @@ SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tracti
 	result.softRatio = requests.luaSoft;
 	result.hardRatio = requests.luaHard;
 	if (tractionUsesHardLimiter) {
-		result.hardRatio += requests.traction;
+		result.hardRatio += requests.traction + requests.engineAccel;
 	} else {
-		result.softRatio += requests.traction;
+		result.softRatio += requests.traction + requests.engineAccel;
 	}
 	/*
 	 * Launch, rolling launch and shift torque reduction only use the hard limiter (see
@@ -34,6 +34,7 @@ SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tracti
 		{ TorqueReductionOwner::RollingLaunch, requests.rollingLaunch },
 		{ TorqueReductionOwner::ShiftTorqueReduction, requests.shiftTorqueReduction },
 		{ TorqueReductionOwner::Gear, requests.gearLimit },
+		{ TorqueReductionOwner::EngineAccel, requests.engineAccel },
 		{ TorqueReductionOwner::Traction, requests.traction },
 		{ TorqueReductionOwner::Lua, requests.luaSoft + requests.luaHard },
 	};
