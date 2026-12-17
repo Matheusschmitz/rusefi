@@ -89,26 +89,22 @@ TEST_F(WheelSlipFromHyundaiCan, ratioOfAxles) {
 	EXPECT_NEAR(1.25f, slip.Value, EPS4D);
 }
 
-// [tag:traction_invalid_slip] A stopped axle must not be reported as "no slip".
+// [tag:traction_invalid_slip] A stopped axle must not be reported as "no slip", see can_vss.cpp.
 TEST_F(WheelSlipFromHyundaiCan, frontAxleStopped) {
 	auto slip = slipFor(0, 80);
-	// current behavior: a stopped axle is reported as ratio 1, i.e. no slip
 	ASSERT_TRUE(slip.Valid);
-	EXPECT_NEAR(1, slip.Value, EPS4D);
+	EXPECT_NEAR(0, slip.Value, EPS4D);
 }
 
 TEST_F(WheelSlipFromHyundaiCan, rearAxleStopped) {
 	auto slip = slipFor(100, 0);
-	// current behavior: a stopped axle is reported as ratio 1, i.e. no slip
-	ASSERT_TRUE(slip.Valid);
-	EXPECT_NEAR(1, slip.Value, EPS4D);
+	EXPECT_FALSE(slip.Valid);
 }
 
 TEST_F(WheelSlipFromHyundaiCan, standstill) {
+	EXPECT_TRUE(slipFor(100, 80).Valid);
 	auto slip = slipFor(0, 0);
-	// current behavior: standstill is reported as ratio 1
-	ASSERT_TRUE(slip.Valid);
-	EXPECT_NEAR(1, slip.Value, EPS4D);
+	EXPECT_FALSE(slip.Valid);
 }
 
 } // namespace

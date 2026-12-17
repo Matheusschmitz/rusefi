@@ -110,7 +110,16 @@ float processW202(const CANRxFrame& frame) {
 	return tmp * 0.0625;
 }
 
-#define SLIP_RATIO(frontAxle, rearAxle) (((frontAxle) == 0 || (rearAxle) == 0) ? 1 : 1.0 * (frontAxle) / (rearAxle))
+// [tag:traction_invalid_slip] A stopped front axle is a real ratio of 0 (e.g. driven rear wheels
+// spinning at launch), so it must not be reported as 1 ("no slip"). The ratio is undefined when the
+// rear axle is stopped (including standstill), so the sensor is invalidated instead.
+static void setSlipRatio(int frontAxle, int rearAxle, efitick_t nowNt) {
+	if (rearAxle == 0) {
+		wheelSlipRatio.invalidate();
+	} else {
+		wheelSlipRatio.setValidValue(1.0f * frontAxle / rearAxle, nowNt);
+	}
+}
 
 float processHyundai(const CANRxFrame& frame, efitick_t nowNt) {
   int frontL = getBitRangeLsb(frame.data8, 16, 12);
@@ -125,7 +134,7 @@ float processHyundai(const CANRxFrame& frame, efitick_t nowNt) {
     efiPrintf("processHyundai: frontL %d rearL %d", frontL, rearL);
   }
 
-  wheelSlipRatio.setValidValue(SLIP_RATIO(frontAxle, rearAxle), nowNt);
+  setSlipRatio(frontAxle, rearAxle, nowNt);
 
   return frontAxle / /*average*/2 / /* scale */8;
 }
@@ -164,7 +173,7 @@ static void processNissanSecondVss(const CANRxFrame& frame, efitick_t nowNt) {
 	  efiPrintf("processNissan: front %d rear %d", nissanFrontAxle, rearAxle);
 	}
 
-	wheelSlipRatio.setValidValue(SLIP_RATIO(nissanFrontAxle, rearAxle), nowNt);
+	setSlipRatio(nissanFrontAxle, rearAxle, nowNt);
 }
 
 void processCanRxSecondVss(const CANRxFrame& frame, efitick_t nowNt) {
