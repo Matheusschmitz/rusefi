@@ -210,10 +210,51 @@ SoftSparkLimiter::SoftSparkLimiter(const bool p_allowHardCut)
 
 static tinymt32_t tinymt;
 
-bool SoftSparkLimiter::shouldSkip()  {
+void SoftSparkLimiter::setDistribution(const SparkCutDistribution& distribution) {
+	if (distribution == m_distribution) {
+		return;
+	}
+	m_distribution = distribution;
+	m_patternPosition = 0;
+	for (auto& count : m_consecutiveSkips) {
+		count = 0;
+	}
+}
+
+bool SoftSparkLimiter::decideDistributed(size_t cylinderIndex, bool randomSkip) {
+	uint8_t& consecutive = m_consecutiveSkips[cylinderIndex < MAX_CYLINDER_COUNT ? cylinderIndex : 0];
+	const uint8_t maxConsecutive = m_distribution.maxConsecutive;
+	const bool skip = randomSkip && (maxConsecutive == 0 || consecutive < maxConsecutive);
+	consecutive = skip ? consecutive + 1 : 0;
+	return skip;
+}
+
+bool SoftSparkLimiter::decidePattern() {
+	const int period = m_distribution.patternSkip + m_distribution.patternKeep;
+	const bool skip = (m_patternPosition % period) < m_distribution.patternSkip;
+	m_patternPosition = (m_patternPosition + 1) % period;
+	return skip;
+}
+
+bool SoftSparkLimiter::shouldSkip(size_t cylinderIndex)  {
 	if (targetSkipRatio == 0 || (!allowHardCut && wasJustSkipped)) {
 		wasJustSkipped = false;
+		// a new cut episode starts its pattern from the beginning
+		m_patternPosition = 0;
 		return false;
+	}
+
+	if (allowHardCut && targetSkipRatio < 1) {
+		if (m_distribution.mode == spark_cut_distribution_e::Pattern
+			&& m_distribution.patternSkip + m_distribution.patternKeep > 0) {
+			wasJustSkipped = decidePattern();
+			return wasJustSkipped;
+		}
+		if (m_distribution.mode == spark_cut_distribution_e::Distributed) {
+			const bool randomSkip = tinymt32_generate_float(&tinymt) < targetSkipRatio;
+			wasJustSkipped = decideDistributed(cylinderIndex, randomSkip);
+			return wasJustSkipped;
+		}
 	}
 
 	float random = tinymt32_generate_float(&tinymt);
