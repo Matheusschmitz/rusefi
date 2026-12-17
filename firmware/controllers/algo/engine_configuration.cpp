@@ -509,6 +509,19 @@ static void setDefaultEngineConfiguration() {
 
 	engineConfiguration->launchRpmWindow = 500;
     engineConfiguration->launchSpeedThreshold = 30;
+	// [tag:launch_cut_modes] starting values for the optional cut modes - the mode stays Full cut
+	engineConfiguration->launchCutFullAbove = 500;
+	engineConfiguration->launchCutHysteresisMin = 100;
+	engineConfiguration->launchCutHysteresisMax = 400;
+	engineConfiguration->launchCutMaxConsecutive = 2;
+	engineConfiguration->launchCutPatternSkip = 1;
+	engineConfiguration->launchCutPatternKeep = 1;
+	{
+		static const uint16_t cutBins[] = { 0, 100, 200, 300, 400, 500 };
+		static const uint8_t cutValues[] = { 30, 45, 60, 75, 90, 100 };
+		copyArray(engineConfiguration->launchCutCurveBins, cutBins);
+		copyArray(engineConfiguration->launchCutCurve, cutValues);
+	}
 
 	engineConfiguration->engineSnifferRpmThreshold = 2500;
 

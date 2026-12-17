@@ -16,5 +16,10 @@ bit     rpmPreLaunchCondition;
 	bit tpsCondition;Launch: tpsCondition
 	bit luaLaunchState
 	bit isLaunchLatched;Launch: isLaunchLatched
+	bit launchCutHoldActive;Launch: hysteresis cut held
+	bit launchCutConfigInvalid;Launch: cut settings invalid
+
+  int sparkCutThresholdRpm;Launch: full cut threshold RPM
+  float launchCutHysteresis;Launch: cut hysteresis RPM
 
 end_struct

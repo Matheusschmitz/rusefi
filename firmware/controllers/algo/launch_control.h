@@ -11,6 +11,16 @@
 
 void initLaunchControl();
 
+/**
+ * nullptr when the launch cut mode settings are usable, else a message naming the setting to fix.
+ * Invalid settings make the launch fall back to the legacy full cut.
+ */
+const char* getLaunchCutModeError();
+// nullptr when the launch cut distribution settings are usable; invalid ones fall back to Random
+const char* getLaunchCutDistributionError();
+// refreshConfigErrorState() producer: raises configError() for invalid launch cut settings
+bool checkLaunchCutConfigurationError();
+
 enum class LaunchCondition {
 	PreLaunch,
 	Launch,
@@ -38,27 +48,17 @@ public:
 
 	float getSparkSkipRatio() const { return sparkSkipRatio; }
 
+	// The configured cut mode, or FullCut when its settings are invalid (see getLaunchCutModeError)
+	launch_cut_mode_e getEffectiveCutMode() const;
+
 private:
 	bool isLaunchRpmRetardCondition() const;
 
-	float calculateSparkSkipRatio(float rpm) const;
+	float calculateSparkSkipRatio(float rpm);
+	void releaseCutHold();
 
 
 	float sparkSkipRatio = 0.0f;
-};
-
-/**
- * How the hard limiter chooses which sparks to cut for a partial target ratio.
- * A target of 1 or more cuts every spark in every distribution.
- */
-enum class spark_cut_distribution_e : uint8_t {
-	// independent random draw per spark (legacy)
-	Random = 0,
-	// random, but never more than maxConsecutive cuts in a row on the same cylinder
-	Distributed = 1,
-	// cut patternSkip sparks then fire patternKeep sparks, counted over all cylinders, so the cut
-	// cylinder rotates whenever the cylinder count is not a multiple of skip + keep
-	Pattern = 2,
 };
 
 struct SparkCutDistribution {
@@ -72,6 +72,9 @@ struct SparkCutDistribution {
 			&& patternSkip == other.patternSkip && patternKeep == other.patternKeep;
 	}
 };
+
+// The hard limiter distribution configured for launch (Random when its settings are invalid)
+SparkCutDistribution getLaunchCutDistribution();
 
 /**
  * See also SoftLimiterSandbox.java

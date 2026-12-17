@@ -153,7 +153,8 @@ refresh. Inspect the final timing channels when checking behavior.
 
 ### Spark skipping versus the full cut
 
-With Ignition Cut enabled, launch requests a skip ratio of:
+With Ignition Cut enabled and the default Launch Cut Mode (Full cut), launch
+requests a skip ratio of:
 
 ```text
 NotMet:    0
@@ -161,6 +162,41 @@ PreLaunch: interpolateClamped(S, initialPercent / 100,
                              F, finalPercent / 100, rpm)
 Launch:    1
 ```
+
+### Launch cut modes
+
+`launchCutMode` changes the Launch row and therefore the exhaust sound
+(`[tag:launch_cut_modes]`, explained at
+`LaunchControlBase::calculateSparkSkipRatio()`):
+
+| Mode | Launch spark-skip ratio |
+| --- | --- |
+| Full cut (0, default) | 1, as above. |
+| Proportional (1) | `launchCutCurve` (%) interpolated at `rpm - launchRpm` over `launchCutCurveBins`. |
+| Random hysteresis (2) | 1 from `launchRpm` until RPM falls below `launchRpm - H`; `H` is drawn uniformly in [`launchCutHysteresisMin`, `launchCutHysteresisMax`] when each cut starts. Released, the PreLaunch ramp applies again. Leaving launch and pre-launch (switch, TPS, speed) releases the hold. |
+
+The partial modes keep firing above `launchRpm`, so the `LimpManager` full cut
+moves to `sparkCutThresholdRpm = launchRpm + launchCutFullAbove`, a safety
+ceiling that must be non-zero. The fuel full cut keeps `retardThresholdRpm`
+(`launchRpm`).
+
+`launchCutDistribution` selects which sparks the hard limiter removes for a
+partial ratio (`SoftSparkLimiter::setDistribution()`): Random (default,
+independent draw), Distributed (random, at most `launchCutMaxConsecutive`
+consecutive cuts on one cylinder; 0 = no limit) or Pattern (cut
+`launchCutPatternSkip`, fire `launchCutPatternKeep`, counted over all
+cylinders and restarted with each cut episode; the pattern sets the cut share
+and the ratio only switches it on, off or to a full cut). The arbiter applies the
+launch distribution only while launch owns the cut, including the PreLaunch
+ramp; any other owner gets Random. A ratio of 1 cuts every spark in every
+distribution, and the soft limiter ignores distributions.
+
+Invalid settings fall back to Full cut (zero Full Cut Above, curve RPM not
+increasing, hysteresis min above max) or Random (Pattern Skip or Keep zero) and
+raise a configuration error through `refreshConfigErrorState()` while launch
+spark cut is enabled. `launchCutConfigInvalid`, `launchCutHoldActive`,
+`launchCutHysteresis` and `sparkCutThresholdRpm` are logged. The settings are in
+the "Launch Cut Mode" panel of the Launch Control dialog.
 
 `EngineState::updateSparkSkip()` collects the spark-cut requests of launch,
 rolling launch, shift torque reduction, traction control and Lua and hands them
@@ -182,15 +218,16 @@ drop, rolling-launch retard). The timing channel only reports; the advance
 calculation applies the changes itself.
 
 At each eligible ignition event, `spark_logic.cpp` uses the limiters to decide
-whether to skip scheduling that event. Hard skips use a pseudorandom comparison
-against the requested ratio, so a partial percentage is not a fixed repeating
-cylinder pattern. The `luaIgnitionSkip` output reports this combined per-event
+whether to skip scheduling that event. With the default Random distribution, hard skips
+use a pseudorandom comparison against the requested ratio, so a partial
+percentage is not a fixed repeating cylinder pattern. The `luaIgnitionSkip` output reports this combined per-event
 decision despite its Lua-specific name.
 
 Separately, `LimpManager` requests `ClearReason::LaunchCut` for fuel and/or spark
 when the corresponding cut is enabled, `isLaunchCondition` is true, and
-`rpm > retardThresholdRpm`. That threshold is set to `launchRpm` each enabled
-launch update. This produces an important boundary difference:
+`rpm > retardThresholdRpm` (fuel) or `rpm > sparkCutThresholdRpm` (spark). Both
+are set to `launchRpm` each enabled launch update, except that the partial cut
+modes raise the spark threshold (see above). This produces an important boundary difference:
 
 - **At exactly `R`**: launch state, absolute timing/enrichment if enabled, and
   100% launch spark-skip request; no launch `LimpManager` full-cut request yet.
@@ -346,6 +383,7 @@ Review a log in this order:
 | RPM boundaries and full-cut threshold | [test_rpm_condition.cpp](../../unit_tests/tests/launch/test_rpm_condition.cpp), [test_retard_threshold_rpm.cpp](../../unit_tests/tests/launch/test_retard_threshold_rpm.cpp). |
 | Arming latch and shared-clutch arbitration | [test_launch_rpm_threshold.cpp](../../unit_tests/tests/launch/test_launch_rpm_threshold.cpp), [shift controller](../../firmware/controllers/algo/shift_torque_reduction_controller.cpp). |
 | Ignition ramp and target aggregation | [ignition_state.cpp](../../firmware/controllers/algo/ignition/ignition_state.cpp), [engine2.cpp](../../firmware/controllers/algo/engine2.cpp); [timing tests](../../unit_tests/tests/launch/test_ignition_angle_advance.cpp), [skip-ratio tests](../../unit_tests/tests/launch/test_spark_skip_ratio.cpp), [target aggregation tests](../../unit_tests/tests/launch/test_launch_target_skip_ratio.cpp). |
+| Launch cut modes and distributions | [test_launch_cut_modes.cpp](../../unit_tests/tests/launch/test_launch_cut_modes.cpp), [test_spark_cut_distribution.cpp](../../unit_tests/tests/launch/test_spark_cut_distribution.cpp). |
 | Full cut and event skipping | [limp_manager.cpp](../../firmware/controllers/limp_manager.cpp), [spark_logic.cpp](../../firmware/controllers/engine_cycle/spark_logic.cpp); `LaunchControl.hardSkip` covers the hard limiter's skip behavior. |
 | Fuel coefficient and learning inhibition | [fuel_math.cpp](../../firmware/controllers/algo/fuel_math.cpp), [closed_loop_fuel.cpp](../../firmware/controllers/math/closed_loop_fuel.cpp), [long_term_fuel_trim.cpp](../../firmware/controllers/long_term_fuel_trim.cpp); `ClosedLoopFuel.pausedDuringTwoStepLaunch` in [test_stft.cpp](../../unit_tests/tests/test_stft.cpp), `LTFT.pausedDuringTwoStepLaunch` in [test_long_term_fuel_trim.cpp](../../unit_tests/tests/controllers/test_long_term_fuel_trim.cpp). |
 | Lua trigger and reset behavior | [lua_hooks.cpp](../../firmware/controllers/lua/lua_hooks.cpp), [engine.cpp](../../firmware/controllers/algo/engine.cpp). |
@@ -354,7 +392,7 @@ From `unit_tests/`, a focused source build and test selection is:
 
 ```bash
 make -j12
-build/rusefi_test --gtest_filter='LaunchControl.*:launchRpmThreshold.*:rpmCondition.*:IgnitionAngleAdvanceTest.*:SparkSkipRatioTest.*:LaunchTargetSkipRatioTest.*:ClosedLoopFuel.pausedDuringTwoStepLaunch:LTFT.pausedDuringTwoStepLaunch'
+build/rusefi_test --gtest_filter='LaunchControl.*:launchRpmThreshold.*:rpmCondition.*:IgnitionAngleAdvanceTest.*:SparkSkipRatioTest.*:LaunchTargetSkipRatioTest.*:LaunchCutModes.*:SparkCutDistribution.*:ClosedLoopFuel.pausedDuringTwoStepLaunch:LTFT.pausedDuringTwoStepLaunch'
 ```
 
 These host tests exercise logic with mocked sensors/pins. They do not validate

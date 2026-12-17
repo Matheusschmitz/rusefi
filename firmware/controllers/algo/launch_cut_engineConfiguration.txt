@@ -1,0 +1,17 @@
+! Launch cut modes: how the two-step holds Launch RPM with ignition cut.
+! Every field is zero-safe: an older tune keeps the legacy full cut.
+! [tag:launch_cut_modes] Explained in launch_control.cpp (LaunchControlBase::calculateSparkSkipRatio).
+#define launch_cut_mode_e_enum "Full cut", "Proportional", "Random hysteresis", "INVALID"
+custom launch_cut_mode_e 1 bits, U08, @OFFSET@, [0:1], @@launch_cut_mode_e_enum@@
+#define spark_cut_distribution_e_enum "Random", "Distributed", "Pattern", "INVALID"
+custom spark_cut_distribution_e 1 bits, U08, @OFFSET@, [0:1], @@spark_cut_distribution_e_enum@@
+launch_cut_mode_e launchCutMode;Full cut: cut every spark above Launch RPM. Proportional: the cut share follows the Cut Curve over the RPM above Launch RPM. Random hysteresis: full cut at Launch RPM - sparks return only below Launch RPM minus a random hysteresis drawn for each cut. Proportional and Random hysteresis require Full Cut Above.
+spark_cut_distribution_e launchCutDistribution;Which sparks a partial launch cut removes. Random: independent draw per spark. Distributed: random but never more than Max Consecutive Cuts in a row on one cylinder. Pattern: cut Pattern Skip sparks then fire Pattern Keep sparks - the pattern sets the cut share.
+uint8_t launchCutMaxConsecutive;Distributed: most consecutive cuts on the same cylinder. Zero removes the limit.;"sparks", 1, 0, 0, 20, 0
+uint8_t launchCutPatternSkip;Pattern: sparks cut in a row.;"sparks", 1, 0, 0, 16, 0
+uint8_t launchCutPatternKeep;Pattern: sparks fired after each cut group.;"sparks", 1, 0, 0, 16, 0
+uint16_t launchCutFullAbove;Proportional and Random hysteresis: every spark is cut when RPM exceeds Launch RPM plus this value. Safety ceiling - must not be zero.;"rpm", 1, 0, 0, 3000, 0
+uint16_t launchCutHysteresisMin;Random hysteresis: smallest RPM drop below Launch RPM before sparks return.;"rpm", 1, 0, 0, 2000, 0
+uint16_t launchCutHysteresisMax;Random hysteresis: largest RPM drop below Launch RPM before sparks return. Equal to the minimum gives a fixed hysteresis.;"rpm", 1, 0, 0, 2000, 0
+uint16_t[6] launchCutCurveBins;Proportional: RPM above Launch RPM - must increase.;"rpm", 1, 0, 0, 3000, 0
+uint8_t[6] launchCutCurve;Proportional: share of sparks cut.;"%", 1, 0, 0, 100, 0

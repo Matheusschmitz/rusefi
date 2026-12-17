@@ -985,6 +985,31 @@ enum class launch_detect_source_e : uint8_t {
 	Lua = 2,
 };
 
+// launchCutMode in launch_cut_engineConfiguration.txt: append only.
+enum class launch_cut_mode_e : uint8_t {
+	// cut every spark at and above Launch RPM (legacy)
+	FullCut = 0,
+	// cut share from a curve over the RPM above Launch RPM
+	Proportional = 1,
+	// full cut at Launch RPM - released below Launch RPM minus a random hysteresis
+	Hysteresis = 2,
+};
+
+/**
+ * How the hard spark limiter chooses which sparks to cut for a partial target ratio.
+ * A target of 1 or more cuts every spark in every distribution.
+ * launchCutDistribution in launch_cut_engineConfiguration.txt: append only.
+ */
+enum class spark_cut_distribution_e : uint8_t {
+	// independent random draw per spark (legacy)
+	Random = 0,
+	// random, but never more than maxConsecutive cuts in a row on the same cylinder
+	Distributed = 1,
+	// cut patternSkip sparks then fire patternKeep sparks, counted over all cylinders, so the cut
+	// cylinder rotates whenever the cylinder count is not a multiple of skip + keep
+	Pattern = 2,
+};
+
 enum class fuel_pump_mode_e : uint8_t {
 	Single = 0,
 	Dual = 1,

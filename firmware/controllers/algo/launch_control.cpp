@@ -15,6 +15,8 @@
 #include "tinymt32.h" // TL,DR: basic implementation of 'random'
 #include "gppwm_channel_reader.h"
 
+static tinymt32_t tinymt;
+
 /**
  * We can have active condition from switch or from clutch.
  * In case we are dependent on VSS we just return true.
@@ -152,6 +154,7 @@ void LaunchControlBase::update() {
 		isPreLaunchCondition = false;
 		isLaunchLatched = false;
 		sparkSkipRatio = 0;
+		releaseCutHold();
 		return;
 	}
 
@@ -162,8 +165,19 @@ void LaunchControlBase::update() {
 
 	//and still recalculate in case user changed the values
 	retardThresholdRpm = engineConfiguration->launchRpm;
+	launchCutConfigInvalid = getLaunchCutModeError() != nullptr;
+	sparkCutThresholdRpm = getEffectiveCutMode() == launch_cut_mode_e::FullCut
+		? engineConfiguration->launchRpm
+		: engineConfiguration->launchRpm + engineConfiguration->launchCutFullAbove;
 
 	sparkSkipRatio = calculateSparkSkipRatio(rpm);
+}
+
+launch_cut_mode_e LaunchControlBase::getEffectiveCutMode() const {
+	if (getLaunchCutModeError() != nullptr) {
+		return launch_cut_mode_e::FullCut;
+	}
+	return engineConfiguration->launchCutMode;
 }
 
 bool LaunchControlBase::isLaunchRpmRetardCondition() const {
@@ -175,30 +189,154 @@ bool LaunchControlBase::isLaunchOrPreLaunchCondition() const {
 }
 
 bool LaunchControlBase::isLaunchSparkRpmRetardCondition() const {
-	return isLaunchRpmRetardCondition() && engineConfiguration->launchSparkCutEnable;
+	// Partial cut modes cut through the spark limiter; this full cut is only their safety ceiling.
+	return isLaunchCondition && engineConfiguration->launchControlEnabled
+		&& engineConfiguration->launchSparkCutEnable
+		&& (sparkCutThresholdRpm < Sensor::getOrZero(SensorType::Rpm));
 }
 
 bool LaunchControlBase::isLaunchFuelRpmRetardCondition() const {
 	return isLaunchRpmRetardCondition() && engineConfiguration->launchFuelCutEnable;
 }
 
-float LaunchControlBase::calculateSparkSkipRatio(const float rpm) const {
-	float result = 0.0f;
-	if (engineConfiguration->launchControlEnabled && engineConfiguration->launchSparkCutEnable) {
-		if (isLaunchCondition) {
-			result = 1.0f;
-		} else if (isPreLaunchCondition) {
-			const int launchRpm = engineConfiguration->launchRpm;
-			const int sparkSkipStartRpm = launchRpm - engineConfiguration->launchRpmWindow;
-			if (sparkSkipStartRpm <= rpm) {
-				const float initialIgnitionCutRatio = engineConfiguration->initialIgnitionCutPercent / 100.0f;
-				const int sparkSkipEndRpm = launchRpm - engineConfiguration->launchCorrectionsEndRpm;
-				const float finalIgnitionCutRatio = engineConfiguration->finalIgnitionCutPercentBeforeLaunch / 100.0f;
-				result = interpolateClamped(sparkSkipStartRpm, initialIgnitionCutRatio, sparkSkipEndRpm, finalIgnitionCutRatio, rpm);
+void LaunchControlBase::releaseCutHold() {
+	launchCutHoldActive = false;
+	launchCutHysteresis = 0;
+}
+
+/**
+ * [tag:launch_cut_modes] Launch cut modes change how the two-step holds Launch RPM, and with it
+ * the exhaust sound:
+ * - Full cut (legacy): every spark is cut at Launch RPM.
+ * - Proportional: the cut share follows launchCutCurve over the RPM above Launch RPM.
+ * - Random hysteresis: full cut from Launch RPM until RPM falls below Launch RPM minus a
+ *   hysteresis drawn at random for each cut, so the on/off rhythm is irregular.
+ * The partial modes keep firing above Launch RPM, so the LimpManager full cut moves up to
+ * Launch RPM + launchCutFullAbove (sparkCutThresholdRpm) as a safety ceiling; zero is rejected.
+ * launchCutDistribution then picks which sparks a partial cut removes (TorqueReductionArbiter
+ * applies it while launch owns the cut). Invalid settings fall back to Full cut / Random and
+ * raise a config error (checkLaunchCutConfigurationError). Tests: test_launch_cut_modes.cpp.
+ */
+float LaunchControlBase::calculateSparkSkipRatio(const float rpm) {
+	if (!engineConfiguration->launchControlEnabled || !engineConfiguration->launchSparkCutEnable) {
+		releaseCutHold();
+		return 0;
+	}
+
+	const launch_cut_mode_e mode = getEffectiveCutMode();
+	const int launchRpm = engineConfiguration->launchRpm;
+
+	if (mode == launch_cut_mode_e::Hysteresis) {
+		if (isLaunchCondition && !launchCutHoldActive) {
+			launchCutHoldActive = true;
+			const float minimum = engineConfiguration->launchCutHysteresisMin;
+			const float maximum = engineConfiguration->launchCutHysteresisMax;
+			launchCutHysteresis = minimum + (maximum - minimum) * tinymt32_generate_float(&tinymt);
+		}
+		if (launchCutHoldActive) {
+			const bool stillActive = isLaunchCondition || isPreLaunchCondition;
+			if (stillActive && rpm >= launchRpm - launchCutHysteresis) {
+				return 1;
+			}
+			releaseCutHold();
+		}
+	} else {
+		releaseCutHold();
+	}
+
+	if (isLaunchCondition) {
+		if (mode == launch_cut_mode_e::Proportional) {
+			const float aboveLaunch = rpm - launchRpm;
+			return interpolate2d(aboveLaunch, engineConfiguration->launchCutCurveBins,
+				engineConfiguration->launchCutCurve) / 100.0f;
+		}
+		return 1;
+	}
+
+	if (isPreLaunchCondition) {
+		const int sparkSkipStartRpm = launchRpm - engineConfiguration->launchRpmWindow;
+		if (sparkSkipStartRpm <= rpm) {
+			const float initialIgnitionCutRatio = engineConfiguration->initialIgnitionCutPercent / 100.0f;
+			const int sparkSkipEndRpm = launchRpm - engineConfiguration->launchCorrectionsEndRpm;
+			const float finalIgnitionCutRatio = engineConfiguration->finalIgnitionCutPercentBeforeLaunch / 100.0f;
+			return interpolateClamped(sparkSkipStartRpm, initialIgnitionCutRatio, sparkSkipEndRpm, finalIgnitionCutRatio, rpm);
+		}
+	}
+	return 0;
+}
+
+const char* getLaunchCutModeError() {
+	const launch_cut_mode_e mode = engineConfiguration->launchCutMode;
+	if (mode == launch_cut_mode_e::FullCut) {
+		return nullptr;
+	}
+	if (mode != launch_cut_mode_e::Proportional && mode != launch_cut_mode_e::Hysteresis) {
+		return "Launch Cut Mode: unknown mode - using Full cut";
+	}
+	if (engineConfiguration->launchCutFullAbove == 0) {
+		return "Launch Cut Mode: Full Cut Above must not be zero - using Full cut";
+	}
+	if (mode == launch_cut_mode_e::Proportional) {
+		const auto& bins = engineConfiguration->launchCutCurveBins;
+		for (size_t i = 1; i < efi::size(bins); i++) {
+			if (bins[i] <= bins[i - 1]) {
+				return "Launch Cut Curve: RPM above launch must increase - using Full cut";
 			}
 		}
 	}
-	return result;
+	if (mode == launch_cut_mode_e::Hysteresis
+		&& engineConfiguration->launchCutHysteresisMin > engineConfiguration->launchCutHysteresisMax) {
+		return "Launch Cut Hysteresis: Min is above Max - using Full cut";
+	}
+	return nullptr;
+}
+
+const char* getLaunchCutDistributionError() {
+	const spark_cut_distribution_e distribution = engineConfiguration->launchCutDistribution;
+	if (distribution == spark_cut_distribution_e::Random
+		|| distribution == spark_cut_distribution_e::Distributed) {
+		return nullptr;
+	}
+	if (distribution != spark_cut_distribution_e::Pattern) {
+		return "Launch Cut Distribution: unknown distribution - using Random";
+	}
+	if (engineConfiguration->launchCutPatternSkip == 0 || engineConfiguration->launchCutPatternKeep == 0) {
+		return "Launch Cut Distribution: Pattern Skip and Pattern Keep must not be zero - using Random";
+	}
+	return nullptr;
+}
+
+bool checkLaunchCutConfigurationError() {
+#if EFI_UNIT_TEST
+	// some error-handling tests run without a configuration
+	if (engineConfiguration == nullptr) {
+		return false;
+	}
+#endif // EFI_UNIT_TEST
+	if (!engineConfiguration->launchControlEnabled || !engineConfiguration->launchSparkCutEnable) {
+		return false;
+	}
+	const char* error = getLaunchCutModeError();
+	if (error == nullptr) {
+		error = getLaunchCutDistributionError();
+	}
+	if (error == nullptr) {
+		return false;
+	}
+	configError("%s", error);
+	return true;
+}
+
+SparkCutDistribution getLaunchCutDistribution() {
+	SparkCutDistribution distribution;
+	if (getLaunchCutDistributionError() != nullptr) {
+		return distribution;
+	}
+	distribution.mode = engineConfiguration->launchCutDistribution;
+	distribution.maxConsecutive = engineConfiguration->launchCutMaxConsecutive;
+	distribution.patternSkip = engineConfiguration->launchCutPatternSkip;
+	distribution.patternKeep = engineConfiguration->launchCutPatternKeep;
+	return distribution;
 }
 
 SoftSparkLimiter::SoftSparkLimiter(const bool p_allowHardCut)
@@ -207,8 +345,6 @@ SoftSparkLimiter::SoftSparkLimiter(const bool p_allowHardCut)
     initLaunchControl();
 #endif // EFI_UNIT_TEST
 }
-
-static tinymt32_t tinymt;
 
 void SoftSparkLimiter::setDistribution(const SparkCutDistribution& distribution) {
 	if (distribution == m_distribution) {

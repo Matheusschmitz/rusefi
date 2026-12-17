@@ -106,6 +106,7 @@ TESTS_SRC_CPP = \
 	tests/launch/test_launch_rpm_threshold.cpp \
 	tests/launch/test_torque_reduction_arbiter.cpp \
 	tests/launch/test_spark_cut_distribution.cpp \
+	tests/launch/test_launch_cut_modes.cpp \
 	tests/shift_torque_reduction/flat_shift_condition_test_base.cpp \
 	tests/shift_torque_reduction/shift_torque_reduction_switch_params.cpp \
 	tests/shift_torque_reduction/shift_torque_reduction_switch_test_base.cpp \
