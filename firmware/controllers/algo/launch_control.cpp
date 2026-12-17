@@ -146,6 +146,12 @@ float LaunchControlBase::getFuelCoefficient() const {
 
 void LaunchControlBase::update() {
 	if (!engineConfiguration->launchControlEnabled) {
+		// Disabling launch at runtime must not leave a cached launch state or spark skip behind,
+		// and re-enabling it must re-arm the activation latch.
+		isLaunchCondition = false;
+		isPreLaunchCondition = false;
+		isLaunchLatched = false;
+		sparkSkipRatio = 0;
 		return;
 	}
 

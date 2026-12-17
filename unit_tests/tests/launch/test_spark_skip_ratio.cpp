@@ -342,8 +342,8 @@ namespace {
 
         engineConfiguration->launchControlEnabled = false;
         updateRpm(TEST_LAUNCH_RPM);
-        // current behavior: the last launch state and spark skip ratio stay cached
-        EXPECT_TRUE(engine->launchController.isLaunchCondition);
-        EXPECT_NEAR(engine->hardSparkLimiter.getTargetSkipRatio(), 1.0f, EPS5D);
+        EXPECT_FALSE(engine->launchController.isLaunchCondition);
+        EXPECT_FALSE(engine->launchController.isLaunchLatched);
+        EXPECT_NEAR(engine->hardSparkLimiter.getTargetSkipRatio(), 0.0f, EPS5D);
     }
 }

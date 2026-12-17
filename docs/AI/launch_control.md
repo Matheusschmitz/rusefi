@@ -110,7 +110,7 @@ select the resulting torque and fuel behavior:
 
 | TunerStudio field | Configuration field | Effect |
 | --- | --- | --- |
-| Launch Control | `launchControlEnabled` | Enables launch updates and the guarded launch consumers. See the runtime-disable limitation below. |
+| Launch Control | `launchControlEnabled` | Enables launch updates and the guarded launch consumers. Disabling it clears the launch state and cached skip ratio on the next update. |
 | Launch RPM | `launchRpm` | `R`, the boundary between pre-launch and launch. |
 | Launch Control Window | `launchRpmWindow` | `W`, an RPM distance **below** `R`. |
 | Launch Corrections End RPM | `launchCorrectionsEndRpm` | `E`, another distance below `R`, not an absolute engine speed. Both timing and ignition-skip ramps finish at `F = R - E`. |
@@ -266,13 +266,10 @@ the trigger scheduler consumes the computed state.
 
 The following are current implementation limitations, not promised features:
 
-- `LaunchControlBase::update()` returns immediately when launch is disabled;
-  it does not clear the activity bits, input history, latch or cached skip
-  ratio. Timing, fuel coefficient, learning gates, shared-trigger ownership,
-  and full-cut helpers explicitly check enable, but `getSparkSkipRatio()`
-  returns the cached ratio without that guard. Disabling an already-active
-  launch can leave a stale skip contribution. Existing disabled-at-start
-  tests do not establish safe clearing on a runtime disable.
+- When launch is disabled, `LaunchControlBase::update()` clears the launch and
+  pre-launch activity bits, the activation latch and the cached skip ratio,
+  then returns. It does not clear the remaining input history
+  (`activateSwitchCondition`).
 - `launchActivateDelay` remains in the configuration layout but has no native
   runtime consumer or current launch-dialog control. There is no implemented
   activation delay or maximum launch duration in this controller.
@@ -350,9 +347,9 @@ build/rusefi_test --gtest_filter='LaunchControl.*:launchRpmThreshold.*:rpmCondit
 
 These host tests exercise logic with mocked sensors/pins. They do not validate
 physical wiring, an engine-specific calibration, or every lifecycle/boundary
-case described above. In particular, the runtime-disable cache, Speed Based
-edge behavior and Lua reload omissions are source-review findings, not claims
-of dedicated regression coverage.
+case described above. `SparkSkipRatioTest.disablingLaunchControlWhileLaunchIsActive`
+covers a runtime disable. Speed Based edge behavior and Lua reload omissions
+are source-review findings, not claims of dedicated regression coverage.
 
 
 ## Rolling launch
