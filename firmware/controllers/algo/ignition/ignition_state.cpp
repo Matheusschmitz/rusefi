@@ -44,6 +44,10 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
 
 	efiAssert(ObdCode::CUSTOM_ERR_ASSERT, !std::isnan(engineLoad), "invalid el", NAN);
 
+#if EFI_LAUNCH_CONTROL
+	engine->torqueReductionArbiter.startTimingUpdate();
+#endif // EFI_LAUNCH_CONTROL
+
 	// compute base ignition angle from main table
 	float advanceAngle = IgnitionState::getInterpolatedIgnitionAngle(rpm, engineLoad);
 
@@ -95,6 +99,9 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
   engine->engineState.updateSparkSkip();
 
   advanceAngle += engine->ignitionState.tractionAdvanceDrop;
+#if EFI_LAUNCH_CONTROL
+  engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::Traction, -engine->ignitionState.tractionAdvanceDrop);
+#endif // EFI_LAUNCH_CONTROL
 
 #if EFI_ANTILAG_SYSTEM
 	if (engine->antilagController.isAntilagCondition) {
@@ -159,6 +166,7 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
 			const int smoothRetardStartRpm = (launchRpm - engineConfiguration->launchRpmWindow);
 			const int smoothRetardEndRpm = (launchRpm - engineConfiguration->launchCorrectionsEndRpm);
 			if (smoothRetardStartRpm <= rpm) {
+				engine->torqueReductionArbiter.reportTimingOverride(TorqueReductionOwner::Launch);
 				if (engineConfiguration->launchSmoothRetard && (rpm <= smoothRetardEndRpm)) {
 					// https://github.com/rusefi/rusefi/issues/5611#issuecomment-2130431696
 					return interpolateClamped(smoothRetardStartRpm, advanceAngle, smoothRetardEndRpm, launchAngle, rpm);
@@ -167,12 +175,14 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
 				}
 			}
 		} else if (engine->launchController.isLaunchCondition) {
+			engine->torqueReductionArbiter.reportTimingOverride(TorqueReductionOwner::Launch);
 			return launchAngle;
 		}
 	}
 	if (engineConfiguration->torqueReductionEnabled
 		&& engine->shiftTorqueReductionController.isFlatShiftConditionSatisfied
 	) {
+		engine->torqueReductionArbiter.reportTimingOverride(TorqueReductionOwner::ShiftTorqueReduction);
 		return engine->shiftTorqueReductionController.getTorqueReductionIgnitionRetard();
 	}
     if (engineConfiguration->nitrousControlEnabled && engine->module<NitrousController>()->isNitrousCondition) {
@@ -224,6 +234,11 @@ angle_t getAdvanceCorrections(float engineLoad) {
 #endif // EFI_IDLE_CONTROL
 
 	engine->ignitionState.dfcoTimingRetard = engine->module<DfcoController>()->getTimingRetard();
+
+#if EFI_LAUNCH_CONTROL
+	engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::RollingLaunch,
+		engine->module<RollingLaunchControl>().unmock().getTimingRetard());
+#endif // EFI_LAUNCH_CONTROL
 
 #if EFI_TUNER_STUDIO
 	engine->outputChannels.multiSparkCounter = engine->engineState.multispark.count;

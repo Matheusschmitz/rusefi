@@ -16,6 +16,8 @@
  * Requests are 0..1 ratios and are summed without clamping; a target of 1 or more cuts every
  * spark the limiter is allowed to cut.
  *
+ * Timing: see TorqueReductionArbiter::startTimingUpdate().
+ *
  * LimpManager protections (main rev limiter, launch full cut, ...) are applied on top of this.
  */
 
@@ -53,6 +55,19 @@ SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tracti
 
 class TorqueReductionArbiter {
 public:
+	/*
+	 * Timing channel: reporting only. The ignition advance calculation still applies the
+	 * timing changes itself; the arbiter records which function determined the result.
+	 * An absolute timing override (launch, shift torque reduction) wins over retards; among
+	 * retards the largest one wins.
+	 */
+	void startTimingUpdate();
+	void reportTimingOverride(TorqueReductionOwner owner);
+	// retardDegrees > 0 means less advance
+	void reportTimingRetard(TorqueReductionOwner owner, float retardDegrees);
+
+	TorqueReductionOwner getTimingOwner() const;
+
 	// Combines the requests, applies them to the engine's spark limiters and publishes log channels.
 	void updateSparkCut(const SparkCutRequests& requests);
 
@@ -61,5 +76,11 @@ public:
 	}
 
 private:
+	void publishTimingOwner();
+
 	SparkCutDecision m_sparkCut;
+
+	TorqueReductionOwner m_timingOverride = TorqueReductionOwner::None;
+	TorqueReductionOwner m_timingRetardOwner = TorqueReductionOwner::None;
+	float m_largestTimingRetard = 0;
 };

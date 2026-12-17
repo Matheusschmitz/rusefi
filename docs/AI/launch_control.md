@@ -175,7 +175,11 @@ resulting targets in percent (`torqueReductionSoftSparkCut`,
 `torqueReductionHardSparkCut`) and the request with the largest contribution
 (`torqueReductionSparkCutOwner`: 0 none, 1 Lua, 2 traction, 3 launch, 4 shift
 torque reduction, 5 rolling launch; ties go to the earlier of launch, rolling
-launch, shift torque reduction, traction, Lua).
+launch, shift torque reduction, traction, Lua). `torqueReductionTimingOwner` uses
+the same values for ignition timing: an absolute timing override (launch,
+shift torque reduction) wins, otherwise the largest retard (traction timing
+drop, rolling-launch retard). The timing channel only reports; the advance
+calculation applies the changes itself.
 
 At each eligible ignition event, `spark_logic.cpp` uses the limiters to decide
 whether to skip scheduling that event. Hard skips use a pseudorandom comparison

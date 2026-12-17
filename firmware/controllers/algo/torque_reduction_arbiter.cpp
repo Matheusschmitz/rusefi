@@ -57,3 +57,31 @@ void TorqueReductionArbiter::updateSparkCut(const SparkCutRequests& requests) {
 	engine->engineState.torqueReductionHardSparkCut = 100 * m_sparkCut.hardRatio;
 	engine->engineState.torqueReductionSparkCutOwner = static_cast<uint8_t>(m_sparkCut.owner);
 }
+
+void TorqueReductionArbiter::startTimingUpdate() {
+	m_timingOverride = TorqueReductionOwner::None;
+	m_timingRetardOwner = TorqueReductionOwner::None;
+	m_largestTimingRetard = 0;
+	publishTimingOwner();
+}
+
+void TorqueReductionArbiter::reportTimingOverride(TorqueReductionOwner owner) {
+	m_timingOverride = owner;
+	publishTimingOwner();
+}
+
+void TorqueReductionArbiter::reportTimingRetard(TorqueReductionOwner owner, float retardDegrees) {
+	if (retardDegrees > m_largestTimingRetard) {
+		m_largestTimingRetard = retardDegrees;
+		m_timingRetardOwner = owner;
+		publishTimingOwner();
+	}
+}
+
+TorqueReductionOwner TorqueReductionArbiter::getTimingOwner() const {
+	return m_timingOverride != TorqueReductionOwner::None ? m_timingOverride : m_timingRetardOwner;
+}
+
+void TorqueReductionArbiter::publishTimingOwner() {
+	engine->engineState.torqueReductionTimingOwner = static_cast<uint8_t>(getTimingOwner());
+}

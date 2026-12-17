@@ -91,4 +91,54 @@ TEST(TorqueReductionArbiter, engineAppliesDecisionAndPublishesLogChannels) {
 	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::Traction), engine->engineState.torqueReductionSparkCutOwner);
 }
 
+TEST(TorqueReductionArbiter, timingOverrideWinsOverRetard) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+	TorqueReductionArbiter arbiter;
+
+	arbiter.startTimingUpdate();
+	EXPECT_EQ(TorqueReductionOwner::None, arbiter.getTimingOwner());
+
+	arbiter.reportTimingRetard(TorqueReductionOwner::Traction, 5);
+	arbiter.reportTimingRetard(TorqueReductionOwner::RollingLaunch, 3);
+	EXPECT_EQ(TorqueReductionOwner::Traction, arbiter.getTimingOwner());
+
+	arbiter.reportTimingRetard(TorqueReductionOwner::RollingLaunch, 8);
+	EXPECT_EQ(TorqueReductionOwner::RollingLaunch, arbiter.getTimingOwner());
+
+	// advance added by a function is not a reduction
+	arbiter.reportTimingRetard(TorqueReductionOwner::Traction, -20);
+	EXPECT_EQ(TorqueReductionOwner::RollingLaunch, arbiter.getTimingOwner());
+
+	arbiter.reportTimingOverride(TorqueReductionOwner::Launch);
+	EXPECT_EQ(TorqueReductionOwner::Launch, arbiter.getTimingOwner());
+	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::Launch), engine->engineState.torqueReductionTimingOwner);
+
+	arbiter.startTimingUpdate();
+	EXPECT_EQ(TorqueReductionOwner::None, arbiter.getTimingOwner());
+}
+
+TEST(TorqueReductionArbiter, timingOwnerFromAdvanceCalculation) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+	setWholeTimingTable(10);
+	initIgnitionAdvanceControl();
+	Sensor::setMockValue(SensorType::Clt, 35);
+	Sensor::setMockValue(SensorType::VehicleSpeed, 10.0);
+	Sensor::setMockValue(SensorType::WheelSlipRatio, 1.0);
+
+	setTable(engineConfiguration->tractionControlTimingDrop, 0);
+	getRunningAdvance(4500, 50);
+	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::None), engine->engineState.torqueReductionTimingOwner);
+
+	setTable(engineConfiguration->tractionControlTimingDrop, -4);
+	EXPECT_NEAR(6, getRunningAdvance(4500, 50), EPS4D);
+	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::Traction), engine->engineState.torqueReductionTimingOwner);
+
+	// shift torque reduction replaces the running advance
+	engineConfiguration->torqueReductionEnabled = true;
+	engine->shiftTorqueReductionController.isFlatShiftConditionSatisfied = true;
+	getRunningAdvance(4500, 50);
+	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::ShiftTorqueReduction), engine->engineState.torqueReductionTimingOwner);
+	engine->shiftTorqueReductionController.isFlatShiftConditionSatisfied = false;
+}
+
 } // namespace
