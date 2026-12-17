@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "drag_sequencer.h"
+#include "gppwm_channel_reader.h"
 
 namespace {
 
@@ -309,6 +310,15 @@ TEST_F(DragSequencerTest, engineStopEndsRun) {
 	EXPECT_EQ(drag_state_e::Normal, drag().getState());
 	EXPECT_EQ(0, drag().getTimeSinceLaunch());
 	EXPECT_EQ(1, drag().runCounter);
+}
+
+TEST_F(DragSequencerTest, timeSinceLaunchGppwmChannel) {
+	EXPECT_NEAR(0, readGppwmChannel(GPPWM_TimeSinceLaunch).value_or(-1), 1e-6);
+	stage();
+	setInput(false);
+	step(5);
+	step(250);
+	EXPECT_NEAR(0.25f, readGppwmChannel(GPPWM_TimeSinceLaunch).value_or(-1), 1e-4);
 }
 
 } // namespace

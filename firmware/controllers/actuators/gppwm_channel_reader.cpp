@@ -96,6 +96,13 @@ expected<float> readGppwmChannel(gppwm_channel_e channel) {
 #else
 		return 0;
 #endif // EFI_ENGINE_CONTROL
+	case GPPWM_TimeSinceLaunch:
+#if EFI_LAUNCH_CONTROL
+		// 0 outside a drag run, so time-scheduled blends have no effect off the track
+		return engine->module<DragSequencer>()->getTimeSinceLaunch();
+#else
+		return 0;
+#endif // EFI_LAUNCH_CONTROL
 	}
 	return unexpected;
 }

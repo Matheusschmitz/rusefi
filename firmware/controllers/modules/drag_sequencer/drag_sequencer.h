@@ -5,7 +5,8 @@
  *
  * STAGED: launch control armed (activation input held, latch armed) and below the launch speed
  * threshold. RUN starts at the detected launch (t = 0) and ends at the configured end of run.
- * timeSinceLaunch (0 outside RUN) is published as a log channel.
+ * timeSinceLaunch (0 outside RUN) is published as a log channel and as the "Time since launch"
+ * GPPWM channel, so the existing blend tables can be scheduled by time since launch.
  *
  * Evaluated in the fast callback after launch control: t = 0 has the fast callback resolution
  * (about 5 ms), not an input interrupt timestamp.

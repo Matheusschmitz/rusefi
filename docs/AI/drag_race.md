@@ -62,11 +62,16 @@ conditions. Engine stop keeps `runCounter`.
 
 ## Time since launch
 
-`timeSinceLaunch` (seconds, 0 outside Run) is a log channel.
+`timeSinceLaunch` (seconds, 0 outside Run) is a log channel and the GPPWM
+channel "Time since launch s" (`GPPWM_TimeSinceLaunch`). Any table or blend that
+takes a `gppwm_channel_e` axis (GPPWM outputs, ignition/VE/boost blends, torque
+reduction axes) can therefore be scheduled by time since launch. Because the
+value is 0 outside a run, a blend whose zero-time bias is 0 has no effect off
+the track.
 
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and
 without debounce, blips, confirmation, false start, invalid speed, the end-of-run
 conditions, a stuck input and its speed fallback, the speed and Lua sources with
-and without staging, engine stop.
+and without staging, engine stop and the GPPWM channel.
