@@ -51,8 +51,12 @@ void TorqueReductionArbiter::updateSparkCut(const SparkCutRequests& requests) {
 #if EFI_LAUNCH_CONTROL
 	engine->softSparkLimiter.setTargetSkipRatio(m_sparkCut.softRatio);
 	engine->hardSparkLimiter.setTargetSkipRatio(m_sparkCut.hardRatio);
-	// [tag:launch_cut_modes] the launch cut distribution applies only while launch owns the cut
-	engine->hardSparkLimiter.setDistribution(m_sparkCut.owner == TorqueReductionOwner::Launch
+	// [tag:launch_cut_modes] the launch cut distribution applies only while launch owns the cut,
+	// or rolling launch when it opts in
+	const bool launchDistribution = m_sparkCut.owner == TorqueReductionOwner::Launch
+		|| (m_sparkCut.owner == TorqueReductionOwner::RollingLaunch
+			&& engineConfiguration->rollingLaunchUseLaunchCutDistribution);
+	engine->hardSparkLimiter.setDistribution(launchDistribution
 		? getLaunchCutDistribution()
 		: SparkCutDistribution{});
 #endif // EFI_LAUNCH_CONTROL

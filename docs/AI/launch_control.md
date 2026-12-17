@@ -188,7 +188,8 @@ consecutive cuts on one cylinder; 0 = no limit) or Pattern (cut
 cylinders and restarted with each cut episode; the pattern sets the cut share
 and the ratio only switches it on, off or to a full cut). The arbiter applies the
 launch distribution only while launch owns the cut, including the PreLaunch
-ramp; any other owner gets Random. A ratio of 1 cuts every spark in every
+ramp, or rolling launch with `rollingLaunchUseLaunchCutDistribution`; any other
+owner gets Random. A ratio of 1 cuts every spark in every
 distribution, and the soft limiter ignores distributions.
 
 `launchTimingJitter` (Timing Jitter, 0 = off) adds a uniform random offset in
@@ -428,7 +429,10 @@ While armed, skip interpolates across the captured window, fixed relative
 retard is applied, and running fuel receives the configured percentage adder.
 For a zero/collapsed window, cut at the capped target, including when capture
 occurred above the ceiling. Skip adds to existing hard-limiter requests in
-`EngineState::updateSparkSkip()`. It does not affect the soft limiter. Timing is
+`EngineState::updateSparkSkip()`. It does not affect the soft limiter. With
+`rollingLaunchUseLaunchCutDistribution` ("Use launch cut distribution") a
+partial rolling cut uses the Launch Cut Distribution while rolling launch owns
+the cut. Timing is
 subtracted in `getAdvanceCorrections()`; fixed-timing mode bypasses it.
 
 On release or gate loss, skip and fuel return to neutral at the next slow

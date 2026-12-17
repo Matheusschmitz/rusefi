@@ -9,3 +9,4 @@ uint16_t rollingLaunchRpmWindow;RPM above the captured arming RPM where spark sk
 uint16_t rollingLaunchMinArmRpm;Minimum RPM while the trigger is held. Crossing this gate can arm without another button press.;"rpm", 1, 0, 0, 15000, 0
 uint16_t rollingLaunchMaxRpm;Maximum captured target RPM. The normal rev limiter remains independent.;"rpm", 1, 0, 0, 15000, 0
 uint16_t rollingLaunchMinVss;Minimum vehicle speed while the trigger is held. Requires valid vehicle speed.;{bitStringValue(velocityUnitsLabels, useMetricOnInterface)}, {useMetricOnInterface ? 1 : @@UNITS_KMH_TO_MPH@@}, 0, 0, 300, 0
+bit rollingLaunchUseLaunchCutDistribution,"yes","no";Partial rolling launch cuts remove sparks with the Launch Cut Distribution of launch control instead of a random draw.

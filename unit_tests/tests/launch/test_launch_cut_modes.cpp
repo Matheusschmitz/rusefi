@@ -301,3 +301,24 @@ TEST(LaunchTimingJitter, offsetsThePreparedSparkTiming) {
 }
 
 } // namespace
+
+namespace {
+
+TEST(LaunchCutModes, rollingLaunchCanOptIntoTheLaunchDistribution) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+	engineConfiguration->launchCutDistribution = spark_cut_distribution_e::Distributed;
+	engineConfiguration->launchCutMaxConsecutive = 3;
+	engine->module<RollingLaunchControl>().unmock().rollingLaunchSparkSkipRatio = 0.5f;
+
+	engine->engineState.updateSparkSkip();
+	ASSERT_EQ(static_cast<uint8_t>(TorqueReductionOwner::RollingLaunch),
+		engine->engineState.torqueReductionSparkCutOwner);
+	EXPECT_EQ(spark_cut_distribution_e::Random, engine->hardSparkLimiter.getDistribution().mode);
+
+	engineConfiguration->rollingLaunchUseLaunchCutDistribution = true;
+	engine->engineState.updateSparkSkip();
+	EXPECT_EQ(spark_cut_distribution_e::Distributed, engine->hardSparkLimiter.getDistribution().mode);
+	EXPECT_EQ(3, engine->hardSparkLimiter.getDistribution().maxConsecutive);
+}
+
+} // namespace
