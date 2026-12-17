@@ -44,6 +44,9 @@ public:
 
 	void setOutput(expected<percent_t> outputValue) override;
 
+	// Updates isLaunchBoostActive from launch control and MAP validity; called each fast callback
+	void updateLaunchBoostState();
+
 private:
 	percent_t getClosedLoopImpl(float target, float manifoldPressure);
 

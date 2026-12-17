@@ -96,6 +96,10 @@ expected<float> BoostController::getSetpoint() {
 
 	efiAssert(ObdCode::OBD_PCM_Processor_Fault, m_closedLoopTargetMap != nullptr, "boost closed loop target", unexpected);
 
+	if (isLaunchBoostActive && engineConfiguration->launchBoostMode == launch_boost_mode_e::TargetPressure) {
+		return (float)engineConfiguration->launchBoostTarget;
+	}
+
 	float target = m_closedLoopTargetMap->getValue(rpm, driverIntent.Value);
 #if EFI_ENGINE_CONTROL
 	// Add any blends if configured
@@ -123,6 +127,11 @@ expected<float> BoostController::getSetpoint() {
 expected<percent_t> BoostController::getOpenLoop(float target) {
 	// Boost control open loop doesn't care about target - only TPS/RPM
 	UNUSED(target);
+
+	if (isLaunchBoostActive) {
+		openLoopPart = engineConfiguration->launchBoostDuty;
+		return openLoopPart;
+	}
 
 	float rpm = Sensor::getOrZero(SensorType::Rpm);
 	auto driverIntent = readGppwmChannel(engineConfiguration->boostOpenLoopYAxis);
@@ -180,7 +189,19 @@ percent_t BoostController::getClosedLoopImpl(float target, float manifoldPressur
 	isZeroRpm = Sensor::getOrZero(SensorType::Rpm) == 0;
 	if (isZeroRpm) {
 		m_pid.reset();
+		launchBoostPreloadPending = false;
 		return 0;
+	}
+
+	if (isLaunchBoostActive) {
+		if (engineConfiguration->launchBoostMode != launch_boost_mode_e::TargetPressure) {
+			// fixed duty: hold the closed loop so nothing winds up during launch
+			m_pid.reset();
+			return 0;
+		}
+		// target pressure: correct from the first kPa, the minimum closed loop MAP does not apply
+		isBelowClosedLoopThreshold = false;
+		return m_pid.getOutput(target, manifoldPressure, FAST_CALLBACK_PERIOD_MS / 1000.0f);
 	}
 
 	isBelowClosedLoopThreshold = manifoldPressure < engineConfiguration->minimumBoostClosedLoopMap;
@@ -188,6 +209,13 @@ percent_t BoostController::getClosedLoopImpl(float target, float manifoldPressur
 		// We're below the CL threshold, inhibit CL for now
 		m_pid.reset();
 		return 0;
+	}
+
+	if (launchBoostPreloadPending) {
+		// first closed loop step after launch: start from the preload, not the launch wind-up
+		m_pid.reset();
+		m_pid.iTerm = clampF(m_pid.iTermMin, engineConfiguration->launchBoostPreload, m_pid.iTermMax);
+		launchBoostPreloadPending = false;
 	}
 
 	return m_pid.getOutput(target, manifoldPressure, FAST_CALLBACK_PERIOD_MS / 1000.0f);
@@ -273,6 +301,35 @@ void BoostController::setOutput(expected<float> output) {
 	}
 }
 
+/**
+ * [tag:launch_boost] Launch boost: while launch control is active (pre-launch window or launch,
+ * isLaunchOrPreLaunchCondition) and launchBoostMode is not Off, the open loop is launchBoostDuty
+ * and the minimum RPM/TPS/MAP gates are bypassed so the turbo can build against the two-step.
+ * Fixed duty holds the PID at zero; Target pressure runs it toward launchBoostTarget without the
+ * minimum closed loop MAP. Invalid MAP disables launch boost (no overboost protection without it),
+ * which falls back to the normal path and its safe duty. When launch ends the PID is reset and its
+ * integral preloaded with launchBoostPreload at the first closed loop step, so the wind-up from the
+ * two-step does not overshoot at launch. The boost cut (LimpManager) applies throughout.
+ * Tests: test_launch_boost.cpp.
+ */
+void BoostController::updateLaunchBoostState() {
+	bool active = false;
+#if EFI_LAUNCH_CONTROL
+	active = engineConfiguration->launchBoostMode != launch_boost_mode_e::Off
+		&& engine->launchController.isLaunchOrPreLaunchCondition()
+		&& Sensor::get(SensorType::Map).Valid;
+#endif // EFI_LAUNCH_CONTROL
+
+	if (active && !isLaunchBoostActive) {
+		// nothing from before launch carries into it
+		m_pid.reset();
+		launchBoostPreloadPending = false;
+	} else if (!active && isLaunchBoostActive) {
+		launchBoostPreloadPending = true;
+	}
+	isLaunchBoostActive = active;
+}
+
 void BoostController::onFastCallback() {
 	if (!hasInitBoost) {
 		return;
@@ -281,11 +338,13 @@ void BoostController::onFastCallback() {
 	m_pid.iTermMin = -20;
 	m_pid.iTermMax = 20;
 
+	updateLaunchBoostState();
+
 	rpmTooLow = Sensor::getOrZero(SensorType::Rpm) < engineConfiguration->boostControlMinRpm;
 	tpsTooLow = Sensor::getOrZero(SensorType::Tps1) < engineConfiguration->boostControlMinTps;
 	mapTooLow = Sensor::getOrZero(SensorType::Map) < engineConfiguration->boostControlMinMap;
 
-  isBoostControlled = !(rpmTooLow || tpsTooLow || mapTooLow);
+  isBoostControlled = isLaunchBoostActive || !(rpmTooLow || tpsTooLow || mapTooLow);
 
 	if (!isBoostControlled) {
 		// Passing unexpected will use the safe duty cycle configured by the user

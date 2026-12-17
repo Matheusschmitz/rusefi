@@ -1010,6 +1010,13 @@ enum class spark_cut_distribution_e : uint8_t {
 	Pattern = 2,
 };
 
+// launchBoostMode in launch_boost_engineConfiguration.txt: append only.
+enum class launch_boost_mode_e : uint8_t {
+	Off = 0,
+	FixedDuty = 1,
+	TargetPressure = 2,
+};
+
 enum class fuel_pump_mode_e : uint8_t {
 	Single = 0,
 	Dual = 1,

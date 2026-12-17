@@ -332,9 +332,8 @@ The following are current implementation limitations, not promised features:
   activation delay or maximum launch duration in this controller.
 - `isValidInputPin` exists in live data but the launch implementation never
   assigns it. It cannot establish whether the input is configured correctly.
-- There is no native launch boost-duty override here. Do not infer one from
-  old examples or commented-out `launchBoostDuty` test code; boost control
-  and Lua boost requests are separate paths.
+- Launch boost lives in the boost controller, not here: see "Launch boost"
+  below.
 - `setLaunchTrigger()` takes an integer, not a Lua boolean. Its value has no
   timeout: a running script must explicitly maintain/clear its requests.
   `Engine::resetLua()` (every script reload) clears `luaLaunchState` and the
@@ -383,6 +382,34 @@ Review a log in this order:
    flat-shift request. For missing enrichment, distinguish `PreLaunch` from
    `Launch` and account for the fuel-calculation ordering.
 
+## Launch boost
+
+`launchBoostMode` (`[tag:launch_boost]`, explained at
+`BoostController::updateLaunchBoostState()` in `boost_control.cpp`) lets boost
+control build pressure against the two-step. It is active while
+`isLaunchOrPreLaunchCondition()` holds, the mode is not Off and MAP is valid:
+
+| Mode | Open loop | Closed loop |
+| --- | --- | --- |
+| Off (0, default) | normal table | normal |
+| Fixed duty (1) | `launchBoostDuty` | held at zero (PID reset) |
+| Target pressure (2) | `launchBoostDuty` | PID toward `launchBoostTarget`, without `minimumBoostClosedLoopMap`; needs closed loop boost, otherwise it behaves as Fixed duty |
+
+While active, the boost control minimum RPM/TPS/MAP gates do not apply. With an
+electronic wastegate `launchBoostDuty` is the wastegate position, so a higher
+value closes it. Invalid MAP turns launch boost off (there is no overboost
+protection without MAP), which leaves the normal path and its safe duty. The
+boost cut in `LimpManager` is unaffected.
+
+The PID is reset when launch boost starts. When it ends, `launchBoostPreloadPending`
+is set and the first normal closed loop step (above `minimumBoostClosedLoopMap`)
+resets the PID and starts its integral from `launchBoostPreload`, so the
+wind-up from the two-step does not overshoot after launch. A stopped engine
+clears the pending preload. `isLaunchBoostActive` and `launchBoostPreloadPending`
+are logged. Time-based boost after launch uses the existing boost blends with
+the "Time since launch" axis (see [drag race](drag_race.md)). The settings are
+in the "Launch Boost" panel of the Launch Control dialog.
+
 ## Source and regression-test map
 
 | Area | Source / existing coverage |
@@ -392,6 +419,7 @@ Review a log in this order:
 | Arming latch and shared-clutch arbitration | [test_launch_rpm_threshold.cpp](../../unit_tests/tests/launch/test_launch_rpm_threshold.cpp), [shift controller](../../firmware/controllers/algo/shift_torque_reduction_controller.cpp). |
 | Ignition ramp and target aggregation | [ignition_state.cpp](../../firmware/controllers/algo/ignition/ignition_state.cpp), [engine2.cpp](../../firmware/controllers/algo/engine2.cpp); [timing tests](../../unit_tests/tests/launch/test_ignition_angle_advance.cpp), [skip-ratio tests](../../unit_tests/tests/launch/test_spark_skip_ratio.cpp), [target aggregation tests](../../unit_tests/tests/launch/test_launch_target_skip_ratio.cpp). |
 | Launch cut modes and distributions | [test_launch_cut_modes.cpp](../../unit_tests/tests/launch/test_launch_cut_modes.cpp), [test_spark_cut_distribution.cpp](../../unit_tests/tests/launch/test_spark_cut_distribution.cpp). |
+| Launch boost | [boost_control.cpp](../../firmware/controllers/actuators/boost_control.cpp); [test_launch_boost.cpp](../../unit_tests/tests/actuators/test_launch_boost.cpp). |
 | Full cut and event skipping | [limp_manager.cpp](../../firmware/controllers/limp_manager.cpp), [spark_logic.cpp](../../firmware/controllers/engine_cycle/spark_logic.cpp); `LaunchControl.hardSkip` covers the hard limiter's skip behavior. |
 | Fuel coefficient and learning inhibition | [fuel_math.cpp](../../firmware/controllers/algo/fuel_math.cpp), [closed_loop_fuel.cpp](../../firmware/controllers/math/closed_loop_fuel.cpp), [long_term_fuel_trim.cpp](../../firmware/controllers/long_term_fuel_trim.cpp); `ClosedLoopFuel.pausedDuringTwoStepLaunch` in [test_stft.cpp](../../unit_tests/tests/test_stft.cpp), `LTFT.pausedDuringTwoStepLaunch` in [test_long_term_fuel_trim.cpp](../../unit_tests/tests/controllers/test_long_term_fuel_trim.cpp). |
 | Lua trigger and reset behavior | [lua_hooks.cpp](../../firmware/controllers/lua/lua_hooks.cpp), [engine.cpp](../../firmware/controllers/algo/engine.cpp). |
@@ -400,7 +428,7 @@ From `unit_tests/`, a focused source build and test selection is:
 
 ```bash
 make -j12
-build/rusefi_test --gtest_filter='LaunchControl.*:launchRpmThreshold.*:rpmCondition.*:IgnitionAngleAdvanceTest.*:SparkSkipRatioTest.*:LaunchTargetSkipRatioTest.*:LaunchCutModes.*:LaunchTimingJitter.*:SparkCutDistribution.*:ClosedLoopFuel.pausedDuringTwoStepLaunch:LTFT.pausedDuringTwoStepLaunch'
+build/rusefi_test --gtest_filter='LaunchControl.*:launchRpmThreshold.*:rpmCondition.*:IgnitionAngleAdvanceTest.*:SparkSkipRatioTest.*:LaunchTargetSkipRatioTest.*:LaunchCutModes.*:LaunchTimingJitter.*:SparkCutDistribution.*:LaunchBoost.*:ClosedLoopFuel.pausedDuringTwoStepLaunch:LTFT.pausedDuringTwoStepLaunch'
 ```
 
 These host tests exercise logic with mocked sensors/pins. They do not validate

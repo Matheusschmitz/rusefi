@@ -1,0 +1,8 @@
+! Boost control while launch control holds RPM. Zero-safe: an older tune keeps launch boost off.
+! [tag:launch_boost] Explained in boost_control.cpp (BoostController::updateLaunchBoostState).
+#define launch_boost_mode_e_enum "Off", "Fixed duty", "Target pressure", "INVALID"
+custom launch_boost_mode_e 1 bits, U08, @OFFSET@, [0:1], @@launch_boost_mode_e_enum@@
+launch_boost_mode_e launchBoostMode;Boost control while launch control is active (pre-launch window or launch). Fixed duty: the output is Launch duty and the closed loop is held. Target pressure: Launch duty plus the closed loop toward Launch target (needs closed loop boost). Boost control minimum RPM/TPS/MAP do not apply. Invalid MAP turns launch boost off.
+uint8_t launchBoostDuty;Solenoid duty - or electronic wastegate position - while launch is active. With an electronic wastegate a higher value closes the wastegate.;"%", 1, 0, 0, 100, 0
+int8_t launchBoostPreload;Closed loop integral the boost PID starts from when launch control ends - instead of the value wound up during launch.;"%", 1, 0, -20, 20, 0
+uint16_t launchBoostTarget;Target pressure: boost target while launch is active.;"kPa", 1, 0, 0, @@MAP_UPPER_LIMIT@@, 0
