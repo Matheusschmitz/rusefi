@@ -252,10 +252,10 @@ These demonstrate patterns, not validation of a particular vehicle setup.
   sensors and ETB/EWG additions have their
   own timeout rules described above.
 - [Engine::resetLua()](../../firmware/controllers/algo/engine.cpp) resets selected
-  adjustments on VM restart, including fuel/ignition, Lua AE, boost, idle and P/N state.
+  adjustments on VM restart, including fuel/ignition, Lua AE, boost, idle, P/N
+  state, the soft/hard spark-skip ratios and the launch/rolling-launch triggers.
   It is not universal: static Lua airmass, calibration edits, and fields outside
-  its reset list (including spark-skip and launch/antilag trigger fields) should
-  not be assumed cleared. Normal VM teardown also unregisters Lua sensors,
+  its reset list (including the antilag trigger) should not be assumed cleared. Normal VM teardown also unregisters Lua sensors,
   deinitializes Lua pins and clears CAN subscriptions.
 - `boardConfigureLuaHooks()` and `configureRusefiLuaHooksExt()` are C++ extension
   sites for adding APIs in a firmware build, not script-loadable subsystem slots.

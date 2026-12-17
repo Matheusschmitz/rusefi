@@ -58,9 +58,10 @@ TEST(LaunchLuaReset, resetLuaClearsLaunchRequests) {
 
     engine->resetLua();
 
-    // current behavior: the requests of the previous script survive the reload
-    EXPECT_NEAR(0.3f, engine->engineState.luaSoftSparkSkip, EPS5D);
-    EXPECT_NEAR(0.4f, engine->engineState.luaHardSparkSkip, EPS5D);
-    EXPECT_TRUE(engine->launchController.luaLaunchState);
-    EXPECT_NEAR(0.4f, engine->hardSparkLimiter.getTargetSkipRatio(), EPS5D);
+    EXPECT_NEAR(0, engine->engineState.luaSoftSparkSkip, EPS5D);
+    EXPECT_NEAR(0, engine->engineState.luaHardSparkSkip, EPS5D);
+    EXPECT_FALSE(engine->launchController.luaLaunchState);
+    // next ignition advance update
+    engine->engineState.updateSparkSkip();
+    EXPECT_NEAR(0, engine->hardSparkLimiter.getTargetSkipRatio(), EPS5D);
 }

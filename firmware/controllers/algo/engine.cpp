@@ -366,6 +366,10 @@ void Engine::resetLua() {
 	// The next slow callback releases the hold with normal timing ramp-out,
 	// or keeps it armed if the hardware switch is still pressed.
 	module<RollingLaunchControl>().unmock().luaRollingLaunchState = false;
+	launchController.luaLaunchState = false;
+	engineState.luaSoftSparkSkip = 0;
+	// the spark limiters pick these up on the next ignition advance update
+	engineState.luaHardSparkSkip = 0;
 #endif // EFI_LAUNCH_CONTROL
 	ignitionState.luaTimingAdd = 0;
 	ignitionState.luaTimingMult = 1;

@@ -279,9 +279,9 @@ The following are current implementation limitations, not promised features:
   old examples or commented-out `launchBoostDuty` test code; boost control
   and Lua boost requests are separate paths.
 - `setLaunchTrigger()` takes an integer, not a Lua boolean. Its value has no
-  timeout, and `Engine::resetLua()` does not clear `luaLaunchState` or the Lua
-  soft/hard spark-skip fields. Scripts must explicitly maintain/clear their
-  requests; reloading a script is not proof that these requests are zero.
+  timeout: a running script must explicitly maintain/clear its requests.
+  `Engine::resetLua()` (every script reload) clears `luaLaunchState` and the
+  Lua soft/hard spark-skip ratios.
 
 Using Activation Mode = Lua changes the activation input only; all native
 gates and effects still apply. A script that instead calls spark-skip, timing
@@ -348,8 +348,9 @@ build/rusefi_test --gtest_filter='LaunchControl.*:launchRpmThreshold.*:rpmCondit
 These host tests exercise logic with mocked sensors/pins. They do not validate
 physical wiring, an engine-specific calibration, or every lifecycle/boundary
 case described above. `SparkSkipRatioTest.disablingLaunchControlWhileLaunchIsActive`
-covers a runtime disable. Speed Based edge behavior and Lua reload omissions
-are source-review findings, not claims of dedicated regression coverage.
+covers a runtime disable and `LaunchLuaReset.resetLuaClearsLaunchRequests` the
+Lua reload. Speed Based edge behavior is a source-review finding, not a claim
+of dedicated regression coverage.
 
 
 ## Rolling launch
