@@ -156,6 +156,26 @@ TEST(ignition_state, getRunningAdvanceTractionSparkSkip) {
   EXPECT_NEAR(50, engine->engineState.tractionControlSparkSkip, EPS2D);
 }
 
+// tractionControlIgnitionSkip is configured in percent ("%", 0..100) while the spark limiters
+// take a 0..1 ratio.
+TEST(ignition_state, tractionControlSparkSkipUnits) {
+  EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+  setWholeTimingTable(10);
+  initIgnitionAdvanceControl();
+  Sensor::setMockValue(SensorType::Clt, 35);
+  Sensor::setMockValue(SensorType::VehicleSpeed, 10.0);
+  Sensor::setMockValue(SensorType::WheelSlipRatio, 1.0);
+  ASSERT_FALSE(engineConfiguration->useHardSkipInTraction);
+  setTable(engineConfiguration->tractionControlIgnitionSkip, 10);
+
+  getRunningAdvance(4500, 50);
+
+  // current behavior: a 10% table value becomes a 10x skip ratio, i.e. every spark the
+  // soft limiter is allowed to cut
+  EXPECT_NEAR(10, engine->engineState.tractionControlSparkSkip, EPS4D);
+  EXPECT_NEAR(10, engine->softSparkLimiter.getTargetSkipRatio(), EPS4D);
+}
+
 // [tag:traction_invalid_slip] An invalid WheelSlipRatio (sensor not configured, timed out or
 // undefined at standstill) must not select any traction table row: the lowest slip row is the
 // high-slip row when the ratio is undriven / driven.
