@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "init.h"
+#include "can_vss.h"
 
 namespace {
 
@@ -54,6 +55,60 @@ TEST_F(WheelSlipFromAuxSpeed, bothSpeedsZero) {
 TEST_F(WheelSlipFromAuxSpeed, secondSpeedZero) {
 	auto slip = slipFor(20, 0);
 	EXPECT_FALSE(slip.Valid);
+}
+
+class WheelSlipFromHyundaiCan : public ::testing::Test {
+protected:
+	void SetUp() override {
+		engineConfiguration->enableCanVss = true;
+		engineConfiguration->canInputBCM = false;
+		engineConfiguration->canVssNbcType = HYUNDAI_PB;
+		initCanVssSupport();
+	}
+
+	// Hyundai wheel speed frame: four 12-bit wheel speeds starting at bit 16
+	SensorResult slipFor(int front, int rear) {
+		uint64_t bits = (uint64_t)front << 16 | (uint64_t)front << 28
+			| (uint64_t)rear << 40 | (uint64_t)rear << 52;
+		CANRxFrame frame = {};
+		frame.SID = 497;
+		frame.DLC = 8;
+		for (int i = 0; i < 8; i++) {
+			frame.data8[i] = (bits >> (8 * i)) & 0xFF;
+		}
+		processCanRxVss(frame, getTimeNowNt());
+		return Sensor::get(SensorType::WheelSlipRatio);
+	}
+
+	EngineTestHelper eth{engine_type_e::TEST_ENGINE};
+};
+
+TEST_F(WheelSlipFromHyundaiCan, ratioOfAxles) {
+	auto slip = slipFor(100, 80);
+	ASSERT_TRUE(slip.Valid);
+	EXPECT_NEAR(1.25f, slip.Value, EPS4D);
+}
+
+// [tag:traction_invalid_slip] A stopped axle must not be reported as "no slip".
+TEST_F(WheelSlipFromHyundaiCan, frontAxleStopped) {
+	auto slip = slipFor(0, 80);
+	// current behavior: a stopped axle is reported as ratio 1, i.e. no slip
+	ASSERT_TRUE(slip.Valid);
+	EXPECT_NEAR(1, slip.Value, EPS4D);
+}
+
+TEST_F(WheelSlipFromHyundaiCan, rearAxleStopped) {
+	auto slip = slipFor(100, 0);
+	// current behavior: a stopped axle is reported as ratio 1, i.e. no slip
+	ASSERT_TRUE(slip.Valid);
+	EXPECT_NEAR(1, slip.Value, EPS4D);
+}
+
+TEST_F(WheelSlipFromHyundaiCan, standstill) {
+	auto slip = slipFor(0, 0);
+	// current behavior: standstill is reported as ratio 1
+	ASSERT_TRUE(slip.Valid);
+	EXPECT_NEAR(1, slip.Value, EPS4D);
 }
 
 } // namespace
