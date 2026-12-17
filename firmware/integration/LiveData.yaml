@@ -320,6 +320,14 @@ Usages:
     engineModule: RollingLaunchControl
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
+  - name: drag_sequencer_state
+    java: DragSequencer.java
+    folder: controllers/modules/drag_sequencer
+    prepend: integration/rusefi_config_shared.txt
+    output_name: drag_sequencer
+    engineModule: DragSequencer
+    conditional_compilation: "EFI_LAUNCH_CONTROL"
+
   - name: burst_knock_state
     java: BurstKnock.java
     folder: controllers/modules/burst_knock

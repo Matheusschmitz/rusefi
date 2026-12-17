@@ -79,6 +79,7 @@ the launch and rolling-idle trigger setters take integers and write controller s
 | `setAcRequestState(bool)` | AC request "button" |
 | `setTorqueReductionState(bool)` | Flat-shift/torque-reduction trigger |
 | `setLaunchTrigger(0 or 1)` | `launchController.luaLaunchState` (EFI_LAUNCH_CONTROL); selects the raw input in Lua activation mode, with native launch gates still applied. See [Launch Control](launch_control.md) for arming and reset behavior. |
+| `setDragLaunch()` | One-shot launch request for the drag sequencer when `launchDetectSource` is Lua; see [Drag Race Sequencer](drag_race.md). |
 | `setRollingIdleTrigger(0 or 1)` | `antilagController.luaAntilagState` (EFI_ANTILAG_SYSTEM) |
 
 ### 4. Closed-loop trims and adjustments (fuel / ignition / boost / idle / ETB)

@@ -977,6 +977,13 @@ enum class dfco_fuel_cut_mode_e : uint8_t {
 	Both = 2,
 };
 
+// launchDetectSource in drag_sequencer_engineConfiguration.txt: append only.
+enum class launch_detect_source_e : uint8_t {
+	SwitchRelease = 0,
+	VehicleSpeed = 1,
+	Lua = 2,
+};
+
 enum class fuel_pump_mode_e : uint8_t {
 	Single = 0,
 	Dual = 1,

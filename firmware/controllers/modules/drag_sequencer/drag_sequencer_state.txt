@@ -1,0 +1,17 @@
+struct_no_prefix drag_sequencer_state_s
+
+	! drag_state_e: 0 normal, 1 burnout, 2 staged, 3 rolling, 4 run
+	uint8_t dragState;Drag: state
+	! launch_detect_source_e of the last detected launch
+	uint8_t launchDetectSourceUsed;Drag: launch detect source
+	uint16_t runCounter;Drag: run counter
+
+	bit launchConfirmed;Drag: launch confirmed
+	bit launchUnconfirmed;Drag: launch accepted unconfirmed
+	bit falseStart;Drag: false start
+	bit stagedInputStuck;Drag: staged input stuck
+	bit luaLaunchRequest;Drag: Lua launch request
+
+	float timeSinceLaunch;Drag: time since launch;"s", 1, 0, 0, 30, 3
+
+end_struct
