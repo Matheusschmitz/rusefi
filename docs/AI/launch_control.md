@@ -191,6 +191,13 @@ launch distribution only while launch owns the cut, including the PreLaunch
 ramp; any other owner gets Random. A ratio of 1 cuts every spark in every
 distribution, and the soft limiter ignores distributions.
 
+`launchTimingJitter` (Timing Jitter, 0 = off) adds a uniform random offset in
+±jitter degrees to each spark while `isLaunchCondition` or the hysteresis hold
+is active. `prepareCylinderIgnitionSchedule()` prepares each cylinder's next
+spark after it fires, so every spark draws its own offset (separate generator
+from the skip draw); `ignitionAdvanceCyl` logs the result. The offset applies on
+top of the absolute launch timing and any other correction.
+
 Invalid settings fall back to Full cut (zero Full Cut Above, curve RPM not
 increasing, hysteresis min above max) or Random (Pattern Skip or Keep zero) and
 raise a configuration error through `refreshConfigErrorState()` while launch
@@ -392,7 +399,7 @@ From `unit_tests/`, a focused source build and test selection is:
 
 ```bash
 make -j12
-build/rusefi_test --gtest_filter='LaunchControl.*:launchRpmThreshold.*:rpmCondition.*:IgnitionAngleAdvanceTest.*:SparkSkipRatioTest.*:LaunchTargetSkipRatioTest.*:LaunchCutModes.*:SparkCutDistribution.*:ClosedLoopFuel.pausedDuringTwoStepLaunch:LTFT.pausedDuringTwoStepLaunch'
+build/rusefi_test --gtest_filter='LaunchControl.*:launchRpmThreshold.*:rpmCondition.*:IgnitionAngleAdvanceTest.*:SparkSkipRatioTest.*:LaunchTargetSkipRatioTest.*:LaunchCutModes.*:LaunchTimingJitter.*:SparkCutDistribution.*:ClosedLoopFuel.pausedDuringTwoStepLaunch:LTFT.pausedDuringTwoStepLaunch'
 ```
 
 These host tests exercise logic with mocked sensors/pins. They do not validate

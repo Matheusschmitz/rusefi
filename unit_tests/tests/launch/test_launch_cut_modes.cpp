@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "launch_control.h"
+#include "spark_logic.h"
 
 namespace {
 
@@ -222,6 +223,81 @@ TEST(LaunchCutModes, distributionAppliesOnlyWhileLaunchOwnsTheCut) {
 	ratioAt(1000);
 	engine->engineState.updateSparkSkip();
 	EXPECT_EQ(spark_cut_distribution_e::Random, engine->hardSparkLimiter.getDistribution().mode);
+}
+
+} // namespace
+
+namespace {
+
+TEST(LaunchTimingJitter, zeroByDefaultAndOutsideLaunch) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+	setupLaunch();
+
+	ratioAt(LAUNCH_RPM + 10);
+	EXPECT_EQ(0, engineConfiguration->launchTimingJitter);
+	EXPECT_EQ(0, engine->launchController.getTimingJitter());
+
+	engineConfiguration->launchTimingJitter = 5;
+	ratioAt(LAUNCH_RPM - 100);
+	EXPECT_EQ(0, engine->launchController.getTimingJitter());
+}
+
+TEST(LaunchTimingJitter, staysWithinLimitsAndVaries) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+	setupLaunch();
+	engineConfiguration->launchTimingJitter = 5;
+	ratioAt(LAUNCH_RPM + 10);
+
+	float smallest = 100;
+	float largest = -100;
+	for (int i = 0; i < 500; i++) {
+		const float jitter = engine->launchController.getTimingJitter();
+		ASSERT_GE(jitter, -5);
+		ASSERT_LE(jitter, 5);
+		smallest = std::min(smallest, jitter);
+		largest = std::max(largest, jitter);
+	}
+	EXPECT_LT(smallest, -4);
+	EXPECT_GT(largest, 4);
+}
+
+TEST(LaunchTimingJitter, appliesWhileHysteresisHoldsBelowLaunchRpm) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+	setupLaunch();
+	engineConfiguration->launchCutMode = launch_cut_mode_e::Hysteresis;
+	engineConfiguration->launchCutFullAbove = 500;
+	engineConfiguration->launchCutHysteresisMin = 300;
+	engineConfiguration->launchCutHysteresisMax = 300;
+	engineConfiguration->launchTimingJitter = 5;
+
+	ratioAt(LAUNCH_RPM);
+	ratioAt(LAUNCH_RPM - 100);
+	ASSERT_TRUE(engine->launchController.launchCutHoldActive);
+	bool sawOffset = false;
+	for (int i = 0; i < 20; i++) {
+		sawOffset |= engine->launchController.getTimingJitter() != 0;
+	}
+	EXPECT_TRUE(sawOffset);
+}
+
+TEST(LaunchTimingJitter, offsetsThePreparedSparkTiming) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+	setupLaunch();
+	ratioAt(LAUNCH_RPM + 10);
+
+	const float base = engine->engineState.timingAdvance[getCylinderNumberAtIndex(0)];
+	engineConfiguration->launchTimingJitter = 5;
+	float smallest = 100;
+	float largest = -100;
+	for (int i = 0; i < 50; i++) {
+		initializeIgnitionActions();
+		const float prepared = engine->outputChannels.ignitionAdvanceCyl[0];
+		smallest = std::min(smallest, prepared);
+		largest = std::max(largest, prepared);
+	}
+	EXPECT_GE(smallest, base - 5 - 1e-3);
+	EXPECT_LE(largest, base + 5 + 1e-3);
+	EXPECT_GT(largest - smallest, 2);
 }
 
 } // namespace

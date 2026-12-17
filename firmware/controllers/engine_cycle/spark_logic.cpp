@@ -113,6 +113,11 @@ static void prepareCylinderIgnitionSchedule(angle_t dwellAngleDuration, floatms_
 		finalIgnitionTiming -= 720;
 	}
 
+#if EFI_LAUNCH_CONTROL
+	// prepared once per spark, so every spark draws its own offset (wrapAngle below keeps it in range)
+	finalIgnitionTiming += engine->launchController.getTimingJitter();
+#endif // EFI_LAUNCH_CONTROL
+
 	// Clamp the final ignition timing to the configured limits
 	// finalIgnitionTiming is deg BTDC
 	// minimumIgnitionTiming limits maximum retard

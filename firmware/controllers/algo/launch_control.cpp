@@ -16,6 +16,8 @@
 #include "gppwm_channel_reader.h"
 
 static tinymt32_t tinymt;
+// separate generator: the jitter is drawn when a spark is prepared, not on the trigger edge
+static tinymt32_t jitterTinymt;
 
 /**
  * We can have active condition from switch or from clutch.
@@ -171,6 +173,15 @@ void LaunchControlBase::update() {
 		: engineConfiguration->launchRpm + engineConfiguration->launchCutFullAbove;
 
 	sparkSkipRatio = calculateSparkSkipRatio(rpm);
+}
+
+float LaunchControlBase::getTimingJitter() const {
+	const float jitter = engineConfiguration->launchTimingJitter;
+	if (jitter <= 0 || !engineConfiguration->launchControlEnabled
+		|| !(isLaunchCondition || launchCutHoldActive)) {
+		return 0;
+	}
+	return jitter * (2 * tinymt32_generate_float(&jitterTinymt) - 1);
 }
 
 launch_cut_mode_e LaunchControlBase::getEffectiveCutMode() const {
@@ -400,6 +411,7 @@ bool SoftSparkLimiter::shouldSkip(size_t cylinderIndex)  {
 
 void initLaunchControl() {
     tinymt32_init(&tinymt, 1345135);
+    tinymt32_init(&jitterTinymt, 2654435);
 }
 
 #endif /* EFI_LAUNCH_CONTROL */

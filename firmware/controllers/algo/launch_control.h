@@ -48,6 +48,9 @@ public:
 
 	float getSparkSkipRatio() const { return sparkSkipRatio; }
 
+	// Random per-spark timing offset in degrees while launch holds RPM, else 0 (launchTimingJitter)
+	float getTimingJitter() const;
+
 	// The configured cut mode, or FullCut when its settings are invalid (see getLaunchCutModeError)
 	launch_cut_mode_e getEffectiveCutMode() const;
 
