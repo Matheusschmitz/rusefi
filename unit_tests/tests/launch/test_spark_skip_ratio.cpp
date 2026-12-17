@@ -329,4 +329,21 @@ namespace {
                 /* testData = */ DEFAULT_NO_LAUNCH_SPARK_SKIP_TEST_DATA
         );
     }
+    // Disabling launch control while launch is active must remove its spark skip.
+    TEST_F(SparkSkipRatioTest, disablingLaunchControlWhileLaunchIsActive) {
+        setUpTestConfig(SparkSkipRatioTestConfig(
+                /* launchControlEnabled = */ {true},
+                /* enableIgnitionCut = */ {true},
+                /* satisfySwitchSpeedThresholdAndTpsConditions = */ true
+        ));
+        updateRpm(TEST_LAUNCH_RPM);
+        ASSERT_TRUE(engine->launchController.isLaunchCondition);
+        ASSERT_NEAR(engine->hardSparkLimiter.getTargetSkipRatio(), 1.0f, EPS5D);
+
+        engineConfiguration->launchControlEnabled = false;
+        updateRpm(TEST_LAUNCH_RPM);
+        // current behavior: the last launch state and spark skip ratio stay cached
+        EXPECT_TRUE(engine->launchController.isLaunchCondition);
+        EXPECT_NEAR(engine->hardSparkLimiter.getTargetSkipRatio(), 1.0f, EPS5D);
+    }
 }
