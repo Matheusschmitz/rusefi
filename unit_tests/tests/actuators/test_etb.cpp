@@ -894,6 +894,8 @@ TEST(etb, tractionControlEtbDrop) {
 	EtbController1 etb;
 	etb.init(DC_Throttle1, nullptr, nullptr, &pedalMap);
 
+	// [tag:traction_invalid_slip] traction tables apply only with a valid slip ratio
+	Sensor::setMockValue(SensorType::WheelSlipRatio, 1.0);
 	Sensor::setMockValue(SensorType::AcceleratorPedal, 47, true);
 	EXPECT_EQ(37, etb.getSetpoint().value_or(-1));
 
@@ -950,6 +952,6 @@ TEST(etb, tractionControlEtbDropWithInvalidSlip) {
 	Sensor::resetMockValue(SensorType::WheelSlipRatio);
 	ASSERT_FALSE(Sensor::get(SensorType::WheelSlipRatio).Valid);
 
-	// current behavior: invalid slip applies the lowest slip row (47 - 15)
-	EXPECT_EQ(32, etb.getSetpoint().value_or(-1));
+	// invalid slip applies no throttle drop
+	EXPECT_EQ(47, etb.getSetpoint().value_or(-1));
 }

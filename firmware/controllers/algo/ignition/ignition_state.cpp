@@ -80,9 +80,17 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
 #endif // EFI_PROD_CODE || EFI_UNIT_TEST
 
   float vehicleSpeed = Sensor::getOrZero(SensorType::VehicleSpeed);
-  float wheelSlip = Sensor::getOrZero(SensorType::WheelSlipRatio);
-  engine->ignitionState.tractionAdvanceDrop = tcTimingDropTable.getValue(wheelSlip, vehicleSpeed);
-  engine->engineState.tractionControlSparkSkip = tcSparkSkipTable.getValue(wheelSlip, vehicleSpeed);
+  // [tag:traction_invalid_slip] Without valid slip data there is nothing to correct: reading an
+  // invalid ratio as zero would select the lowest slip row, which is the high-slip row when the
+  // ratio is undriven / driven, and cut power with no slip information at all.
+  auto wheelSlip = Sensor::get(SensorType::WheelSlipRatio);
+  if (wheelSlip.Valid) {
+    engine->ignitionState.tractionAdvanceDrop = tcTimingDropTable.getValue(wheelSlip.Value, vehicleSpeed);
+    engine->engineState.tractionControlSparkSkip = tcSparkSkipTable.getValue(wheelSlip.Value, vehicleSpeed);
+  } else {
+    engine->ignitionState.tractionAdvanceDrop = 0;
+    engine->engineState.tractionControlSparkSkip = 0;
+  }
   engine->engineState.updateSparkSkip();
 
   advanceAngle += engine->ignitionState.tractionAdvanceDrop;

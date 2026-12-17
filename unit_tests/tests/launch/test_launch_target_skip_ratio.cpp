@@ -23,6 +23,8 @@ namespace {
             TRACTION_CONTROL_ETB_DROP_SLIP_SIZE * TRACTION_CONTROL_ETB_DROP_SPEED_SIZE,
             static_cast<int8_t>(TEST_TRACTION_CONTROL_IGNITION_SKIP)
         );
+        // [tag:traction_invalid_slip] traction tables apply only with a valid slip ratio
+        Sensor::setMockValue(SensorType::WheelSlipRatio, 1.0f);
         getTestLuaScriptExecutor().setSparkSkipRatio(TEST_LUA_SOFT_SPARK_SKIP);
         getTestLuaScriptExecutor().setSparkHardSkipRatio(TEST_LUA_HARD_SPARK_SKIP);
     }

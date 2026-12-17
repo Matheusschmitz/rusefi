@@ -347,8 +347,9 @@ expected<percent_t> EtbController::getSetpointEtb() {
 #endif /* EFI_ANTILAG_SYSTEM */
 
   float vehicleSpeed = Sensor::getOrZero(SensorType::VehicleSpeed);
-  float wheelSlip = Sensor::getOrZero(SensorType::WheelSlipRatio);
-  tcEtbDrop = tcEtbDropTable.getValue(wheelSlip, vehicleSpeed);
+  // [tag:traction_invalid_slip] no throttle drop without valid slip data, see ignition_state.cpp
+  auto wheelSlip = Sensor::get(SensorType::WheelSlipRatio);
+  tcEtbDrop = wheelSlip.Valid ? tcEtbDropTable.getValue(wheelSlip.Value, vehicleSpeed) : 0;
 
 	// Apply any adjustment that this throttle alone needs
 	// Clamped to +-10 to prevent anything too wild
