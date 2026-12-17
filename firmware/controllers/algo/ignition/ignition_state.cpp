@@ -106,6 +106,12 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
   advanceAngle += engine->ignitionState.tractionAdvanceDrop;
 #if EFI_LAUNCH_CONTROL
   engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::Traction, -engine->ignitionState.tractionAdvanceDrop);
+  {
+    // [tag:drag_gear] per-gear timing adder, 0 without a drag gear
+    const float gearTiming = engine->module<DragSequencer>().unmock().getGearTimingAdder();
+    advanceAngle += gearTiming;
+    engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::Gear, -gearTiming);
+  }
 #endif // EFI_LAUNCH_CONTROL
 
 #if EFI_ANTILAG_SYSTEM

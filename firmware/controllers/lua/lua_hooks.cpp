@@ -734,6 +734,12 @@ extern int luaCommandCounters[LUA_BUTTON_COUNT];
 		engine->module<BurnoutController>().unmock().luaBurnoutRequest = lua_toboolean(l, 1);
 		return 0;
 	});
+	lua_register(lState, "setDragGear", [](lua_State* l) {
+		// [tag:drag_gear] used when dragGearSource is Lua; 0 = unknown, held until changed
+		auto gear = luaL_checkinteger(l, 1);
+		engine->module<DragSequencer>().unmock().luaDragGear = gear < 0 || gear > 6 ? 0 : gear;
+		return 0;
+	});
 	lua_register(lState, "setDragLaunch", [](lua_State* /*l*/) {
 		// one-shot: marks t = 0 on the next fast callback when launchDetectSource is Lua
 		engine->module<DragSequencer>()->requestLuaLaunch();

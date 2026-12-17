@@ -11,7 +11,13 @@ struct_no_prefix drag_sequencer_state_s
 	bit falseStart;Drag: false start
 	bit stagedInputStuck;Drag: staged input stuck
 	bit luaLaunchRequest;Drag: Lua launch request
+	bit gearFallbackActive;Drag: gear fallback active
+	bit gearRpmLimitActive;Drag: gear RPM limit cut
 
 	float timeSinceLaunch;Drag: time since launch;"s", 1, 0, 0, 30, 3
+
+	uint8_t dragGear;Drag: gear;"", 1, 0, 0, 10, 0
+	uint8_t shiftCount;Drag: shifts since launch;"", 1, 0, 0, 10, 0
+	uint8_t luaDragGear;Drag: Lua gear;"", 1, 0, 0, 10, 0
 
 end_struct

@@ -121,6 +121,10 @@ expected<float> BoostController::getSetpoint() {
 	if (temperatureAdder.has_value()) {
 		target += temperatureAdder.value();
 	}
+#if EFI_LAUNCH_CONTROL
+	// [tag:drag_gear] per-gear target adder, 0 without a drag gear
+	target += engine->module<DragSequencer>()->getGearBoostTargetAdder();
+#endif // EFI_LAUNCH_CONTROL
 	return target;
 }
 

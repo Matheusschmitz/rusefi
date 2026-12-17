@@ -709,6 +709,7 @@ typedef enum __attribute__ ((__packed__)) {
 	GPPWM_FuelPressure = 34,
 	GPPWM_ThrottleRatio = 35,
 	GPPWM_TimeSinceLaunch = 36,
+	GPPWM_DragGear = 37,
 	// remember to manually sync 'pwmAxisLabels' in tunerstudio.template.ini
 	// todo: rename 'pwmAxisLabels' and maybe even gppwm_channel_e since we now use wider than just 'gppwm'?
 } gppwm_channel_e;
@@ -1022,6 +1023,13 @@ enum class launch_boost_mode_e : uint8_t {
 enum class burnout_activation_e : uint8_t {
 	SwitchInput = 0,
 	Lua = 1,
+};
+
+// dragGearSource in drag_sequencer_engineConfiguration.txt: append only.
+enum class drag_gear_source_e : uint8_t {
+	Detected = 0,
+	ShiftCounter = 1,
+	Lua = 2,
 };
 
 enum class fuel_pump_mode_e : uint8_t {

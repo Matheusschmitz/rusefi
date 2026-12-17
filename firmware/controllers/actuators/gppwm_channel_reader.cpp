@@ -96,6 +96,13 @@ expected<float> readGppwmChannel(gppwm_channel_e channel) {
 #else
 		return 0;
 #endif // EFI_ENGINE_CONTROL
+	case GPPWM_DragGear:
+#if EFI_LAUNCH_CONTROL
+		// [tag:drag_gear] 0 when the drag gear source has no gear
+		return engine->module<DragSequencer>()->getDragGear();
+#else
+		return 0;
+#endif // EFI_LAUNCH_CONTROL
 	case GPPWM_TimeSinceLaunch:
 #if EFI_LAUNCH_CONTROL
 		// 0 outside a drag run, so time-scheduled blends have no effect off the track

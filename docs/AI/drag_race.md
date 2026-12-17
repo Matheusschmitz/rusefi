@@ -98,6 +98,36 @@ Log channels: `burnoutActive`, `burnoutInput`, `burnoutCutActive`,
 `burnoutTime` and one bit per refusal or exit reason. Settings: Burnout dialog
 (menu next to Rolling Launch Control).
 
+## Drag gear and per-gear controls
+
+`dragGear` (`[tag:drag_gear]`, 0 = none) comes from `dragGearSource`:
+
+- **Detected gear**: the gear detector (`DetectedGear`); a new value is used
+  once it has been stable for `gearChangeConfirmTime`, measured from the first
+  sample that shows it.
+- **Shift counter**: during Run only, `1 + shiftCount`. A shift is the start of
+  a flat shift (`shiftCountFlatShift`, using `isFlatShiftConditionSatisfied`) or
+  RPM falling `shiftRpmDropPercent` below its peak since the last shift. Shifts
+  closer than `shiftMinIntervalMs` (also counted from launch) are ignored and the
+  count stops at `totalGearsCount` (6 when unset). The count restarts at each
+  launch.
+- **Lua**: `setDragGear(n)` (0..6, other values are 0), cleared on script reload.
+
+During Run, a source without a gear uses `dragGearFallback` and sets
+`gearFallbackActive`. Outside Run an unknown gear stays 0, and with gear 0 or
+the sequencer disabled the per-gear controls are neutral. Per gear:
+
+- `dragGearRpmLimit` cuts every spark at and above the limit until RPM falls
+  below it by `dragGearRpmLimitHyst` (hard limiter, `TorqueReductionOwner::Gear`
+  = 7, `gearRpmLimitActive`); 0 disables the limit for that gear.
+- `dragGearTimingAdder` is added to the running advance after traction control
+  and reported as the Gear timing owner when it retards.
+- `dragGearBoostTargetAdder` is added to the closed-loop boost target (after the
+  Lua and temperature adjustments; launch boost target mode is not affected).
+
+`dragGear` is also the GPPWM channel "Drag gear" (`GPPWM_DragGear`). Settings:
+Drag Gear dialog (menu next to Burnout).
+
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and
@@ -107,4 +137,7 @@ and without staging, engine stop and the GPPWM channel.
 `unit_tests/tests/test_burnout.cpp` covers the RPM limiter and its hysteresis,
 the refusals (coolant, speed, stuck input), the speed, time and EGT exits with
 the release latch, timing/fuel/traction while active, the sequencer state and
-the Lua reload.
+the Lua reload. `unit_tests/tests/test_drag_gear.cpp` covers the detected-gear
+confirmation, the shift counter (flat shift, RPM drop, interval, cap, Run only),
+the fallback gear, the Lua source and reload, the per-gear RPM limit through the
+arbiter, the timing and boost target adders and the GPPWM channel.

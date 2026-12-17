@@ -21,7 +21,7 @@ SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tracti
 	 * https://github.com/rusefi/rusefi/issues/6566#issuecomment-2153149902).
 	 */
 	result.hardRatio += requests.launch + requests.shiftTorqueReduction + requests.rollingLaunch
-		+ requests.burnout;
+		+ requests.burnout + requests.gearLimit;
 
 	// Ties go to the earlier entry: the function the driver armed explicitly wins over the
 	// corrections that act on top of it.
@@ -33,6 +33,7 @@ SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tracti
 		{ TorqueReductionOwner::Launch, requests.launch },
 		{ TorqueReductionOwner::RollingLaunch, requests.rollingLaunch },
 		{ TorqueReductionOwner::ShiftTorqueReduction, requests.shiftTorqueReduction },
+		{ TorqueReductionOwner::Gear, requests.gearLimit },
 		{ TorqueReductionOwner::Traction, requests.traction },
 		{ TorqueReductionOwner::Lua, requests.luaSoft + requests.luaHard },
 	};

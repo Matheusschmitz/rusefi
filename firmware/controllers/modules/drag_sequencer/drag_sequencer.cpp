@@ -28,6 +28,8 @@ void DragSequencer::onEngineStop() {
 	m_prevSpeedBelowDetect = true;
 	luaLaunchRequest = false;
 	stagedInputStuck = false;
+	m_candidatePending = false;
+	m_confirmedDetectedGear = 0;
 }
 
 void DragSequencer::enterNormal() {
@@ -54,10 +56,20 @@ void DragSequencer::startRun(efitick_t nowNt, efitick_t launchNt, launch_detect_
 	launchConfirmed = false;
 	launchUnconfirmed = false;
 	falseStart = false;
+	shiftCount = 0;
+	m_peakRpm = Sensor::getOrZero(SensorType::Rpm);
+	m_lastShiftNt = launchNt;
+	// a flat shift already in progress at launch is not a shift
+	m_prevFlatShift = engine->shiftTorqueReductionController.isFlatShiftConditionSatisfied;
 	updateRun(nowNt);
 }
 
 void DragSequencer::update(efitick_t nowNt) {
+	updateState(nowNt);
+	updateGear(nowNt);
+}
+
+void DragSequencer::updateState(efitick_t nowNt) {
 	const bool luaRequest = luaLaunchRequest;
 	luaLaunchRequest = false;
 
@@ -213,6 +225,110 @@ void DragSequencer::updateRun(efitick_t nowNt) {
 			m_belowEndTpsActive = false;
 		}
 	}
+}
+
+void DragSequencer::countShifts(efitick_t nowNt, float rpm) {
+	const bool flatShift = engine->shiftTorqueReductionController.isFlatShiftConditionSatisfied;
+	const bool intervalOk = 1000 * (NT2US(nowNt - m_lastShiftNt) / 1e6f) >= engineConfiguration->shiftMinIntervalMs;
+	bool shift = engineConfiguration->shiftCountFlatShift && flatShift && !m_prevFlatShift && intervalOk;
+	m_prevFlatShift = flatShift;
+
+	m_peakRpm = std::max(m_peakRpm, rpm);
+	const uint8_t dropPercent = engineConfiguration->shiftRpmDropPercent;
+	if (!shift && dropPercent > 0 && intervalOk && rpm < m_peakRpm * (1 - dropPercent / 100.0f)) {
+		shift = true;
+	}
+	if (!shift) {
+		return;
+	}
+
+	const uint8_t gears = engineConfiguration->totalGearsCount > 0 ? engineConfiguration->totalGearsCount : 6;
+	if (1 + shiftCount < gears) {
+		shiftCount++;
+	}
+	m_lastShiftNt = nowNt;
+	m_peakRpm = rpm;
+}
+
+void DragSequencer::updateGear(efitick_t nowNt) {
+	if (!engineConfiguration->dragSequencerEnabled) {
+		dragGear = 0;
+		gearFallbackActive = false;
+		gearRpmLimitActive = false;
+		return;
+	}
+
+	const bool inRun = getState() == drag_state_e::Run;
+	const float rpm = Sensor::getOrZero(SensorType::Rpm);
+	uint8_t gear = 0;
+
+	switch (engineConfiguration->dragGearSource) {
+	case drag_gear_source_e::ShiftCounter:
+		if (inRun) {
+			countShifts(nowNt, rpm);
+			gear = 1 + shiftCount;
+		}
+		break;
+	case drag_gear_source_e::Lua:
+		gear = luaDragGear;
+		break;
+	default: {
+		const auto detected = Sensor::get(SensorType::DetectedGear);
+		const uint8_t raw = detected.Valid && detected.Value >= 1 ? static_cast<uint8_t>(detected.Value) : 0;
+		if (raw == m_confirmedDetectedGear) {
+			m_candidatePending = false;
+		} else {
+			if (!m_candidatePending || m_candidateGear != raw) {
+				m_candidatePending = true;
+				m_candidateGear = raw;
+				m_candidateSinceNt = nowNt;
+			}
+			if (1000 * (NT2US(nowNt - m_candidateSinceNt) / 1e6f) >= engineConfiguration->gearChangeConfirmTime) {
+				m_confirmedDetectedGear = raw;
+				m_candidatePending = false;
+			}
+		}
+		gear = m_confirmedDetectedGear;
+		break;
+	}
+	}
+
+	if (gear > 6) {
+		gear = 0;
+	}
+	gearFallbackActive = inRun && gear == 0;
+	if (gearFallbackActive) {
+		gear = clampF(1, engineConfiguration->dragGearFallback, 6);
+	}
+	dragGear = gear;
+
+	const int index = gearIndex();
+	const uint16_t limit = index >= 0 ? engineConfiguration->dragGearRpmLimit[index] : 0;
+	if (limit == 0) {
+		gearRpmLimitActive = false;
+	} else if (rpm >= limit) {
+		gearRpmLimitActive = true;
+	} else if (rpm < limit - engineConfiguration->dragGearRpmLimitHyst) {
+		gearRpmLimitActive = false;
+	}
+}
+
+int DragSequencer::gearIndex() const {
+	return dragGear >= 1 && dragGear <= 6 ? dragGear - 1 : -1;
+}
+
+float DragSequencer::getGearSparkSkipRatio() const {
+	return gearRpmLimitActive ? 1.0f : 0.0f;
+}
+
+float DragSequencer::getGearTimingAdder() const {
+	const int index = gearIndex();
+	return index >= 0 ? engineConfiguration->dragGearTimingAdder[index] : 0;
+}
+
+float DragSequencer::getGearBoostTargetAdder() const {
+	const int index = gearIndex();
+	return index >= 0 ? engineConfiguration->dragGearBoostTargetAdder[index] : 0;
 }
 
 #endif // EFI_LAUNCH_CONTROL

@@ -12,6 +12,19 @@
  * (about 5 ms), not an input interrupt timestamp.
  *
  * BURNOUT is shown while burnout mode is active (burnout.h). ROLLING is reserved for a later phase.
+ *
+ * [tag:drag_gear] Drag gear (dragGear, 0 = none) selects the per-gear controls:
+ *  - Detected gear: the gear detector (DetectedGear), used once stable for gearChangeConfirmTime;
+ *  - Shift counter: during a run only, 1 + shifts counted since launch. A shift is the start of a
+ *    flat shift (shiftCountFlatShift) or RPM falling shiftRpmDropPercent below its peak since the
+ *    last shift; shifts closer than shiftMinIntervalMs are ignored and the count stops at
+ *    totalGearsCount (6 when unset);
+ *  - Lua: setDragGear(n).
+ * During a run, a source without a gear uses dragGearFallback (gearFallbackActive). Outside a run
+ * an unknown gear stays 0 and the per-gear controls are neutral. Per gear: an RPM limit that cuts
+ * every spark (hard limiter, TorqueReductionOwner::Gear) with dragGearRpmLimitHyst, a timing adder
+ * and a closed loop boost target adder. dragGear is also the "Drag gear" GPPWM channel.
+ * Tests: test_drag_gear.cpp.
  */
 
 #pragma once
@@ -47,7 +60,20 @@ public:
 		return timeSinceLaunch;
 	}
 
+	uint8_t getDragGear() const {
+		return dragGear;
+	}
+
+	// per-gear controls, neutral without a gear
+	float getGearSparkSkipRatio() const;
+	float getGearTimingAdder() const;
+	float getGearBoostTargetAdder() const;
+
 private:
+	void updateState(efitick_t nowNt);
+	void updateGear(efitick_t nowNt);
+	void countShifts(efitick_t nowNt, float rpm);
+	int gearIndex() const;
 	void enterNormal();
 	void startRun(efitick_t nowNt, efitick_t launchNt, launch_detect_source_e source);
 	void updateStaged(efitick_t nowNt, bool stagedNow);
@@ -63,4 +89,14 @@ private:
 	Timer m_belowEndTps;
 	bool m_belowEndTpsActive = false;
 	bool m_prevSpeedBelowDetect = true;
+
+	// detected gear confirmation
+	uint8_t m_confirmedDetectedGear = 0;
+	uint8_t m_candidateGear = 0;
+	bool m_candidatePending = false;
+	efitick_t m_candidateSinceNt = 0;
+	// shift counter
+	float m_peakRpm = 0;
+	efitick_t m_lastShiftNt = 0;
+	bool m_prevFlatShift = false;
 };
