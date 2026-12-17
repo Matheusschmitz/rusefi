@@ -919,3 +919,37 @@ TEST(etb, tractionControlEtbDrop) {
 
 	EXPECT_EQ(62, etb.getSetpoint().value_or(-1));
 }
+
+// [tag:traction_invalid_slip] See ignition_state.tractionControlWithInvalidSlip.
+TEST(etb, tractionControlEtbDropWithInvalidSlip) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+
+	setTable(engineConfiguration->tractionControlEtbDrop, 0);
+	setLinearCurve(engineConfiguration->tractionControlSlipBins, /*from*/0.9, /*to*/1.2, 0.05);
+	setLinearCurve(engineConfiguration->tractionControlSpeedBins, /*from*/10, /*to*/120, 5);
+	// lowest slip row
+	engineConfiguration->tractionControlEtbDrop[0][0] = -15;
+
+	// Mock pedal map that's just passthru pedal -> target
+	StrictMock<MockVp3d> pedalMap;
+	EXPECT_CALL(pedalMap, getValue(_, _))
+		.WillRepeatedly([](float xRpm, float y) {
+			return y;
+		});
+
+	// Must have TPS & PPS initialized for ETB setup
+	Sensor::setMockValue(SensorType::Tps1Primary, 0);
+	Sensor::setMockValue(SensorType::Tps1, 0.0f, true);
+	Sensor::setMockValue(SensorType::AcceleratorPedal, 0.0f, true);
+
+	EtbController1 etb;
+	etb.init(DC_Throttle1, nullptr, nullptr, &pedalMap);
+
+	Sensor::setMockValue(SensorType::AcceleratorPedal, 47, true);
+	Sensor::setMockValue(SensorType::VehicleSpeed, 10.0);
+	Sensor::resetMockValue(SensorType::WheelSlipRatio);
+	ASSERT_FALSE(Sensor::get(SensorType::WheelSlipRatio).Valid);
+
+	// current behavior: invalid slip applies the lowest slip row (47 - 15)
+	EXPECT_EQ(32, etb.getSetpoint().value_or(-1));
+}

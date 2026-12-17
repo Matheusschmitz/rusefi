@@ -156,6 +156,35 @@ TEST(ignition_state, getRunningAdvanceTractionSparkSkip) {
   EXPECT_NEAR(50, engine->engineState.tractionControlSparkSkip, EPS2D);
 }
 
+// [tag:traction_invalid_slip] An invalid WheelSlipRatio (sensor not configured, timed out or
+// undefined at standstill) currently reads as zero through Sensor::getOrZero(), which selects the
+// lowest slip row of the traction tables. That row is the high-slip row when the ratio is
+// undriven / driven, so traction control can pull timing and skip sparks with no slip data.
+TEST(ignition_state, tractionControlWithInvalidSlip) {
+  EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+  const float rpm = 4500;
+  const float load = 50;
+
+  setWholeTimingTable(10);
+  initIgnitionAdvanceControl();
+
+  Sensor::setMockValue(SensorType::Clt, 35);
+  Sensor::setMockValue(SensorType::VehicleSpeed, 10.0);
+  setTable(engineConfiguration->tractionControlTimingDrop, 0);
+  setTable(engineConfiguration->tractionControlIgnitionSkip, 0);
+  // lowest slip row
+  engineConfiguration->tractionControlTimingDrop[0][0] = -15;
+  engineConfiguration->tractionControlIgnitionSkip[0][0] = 50;
+
+  Sensor::resetMockValue(SensorType::WheelSlipRatio);
+  ASSERT_FALSE(Sensor::get(SensorType::WheelSlipRatio).Valid);
+
+  // current behavior: invalid slip applies the lowest slip row
+  EXPECT_NEAR(-5, getRunningAdvance(rpm, load), EPS2D);
+  EXPECT_NEAR(-15, engine->ignitionState.tractionAdvanceDrop, EPS2D);
+  EXPECT_NEAR(50, engine->engineState.tractionControlSparkSkip, EPS2D);
+}
+
 TEST(ignition_state, tsAdvanceIndicators) {
   EngineTestHelper eth(engine_type_e::TEST_ENGINE);
   const float rpm = 900;
