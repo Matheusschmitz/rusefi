@@ -29,17 +29,14 @@ EngineState::EngineState() {
 
 void EngineState::updateSparkSkip() {
 #if EFI_LAUNCH_CONTROL
-		engine->softSparkLimiter.updateTargetSkipRatio(luaSoftSparkSkip, tractionControlSparkSkip);
-		engine->hardSparkLimiter.updateTargetSkipRatio(
-			luaHardSparkSkip,
-			tractionControlSparkSkip,
-			/*
-			 * We are applying launch controller spark skip ratio only for hard skip limiter (see
-			 * https://github.com/rusefi/rusefi/issues/6566#issuecomment-2153149902).
-			 */
-			engine->launchController.getSparkSkipRatio() + engine->shiftTorqueReductionController.getSparkSkipRatio()
-				+ engine->module<RollingLaunchControl>().unmock().getSparkSkipRatio()
-		);
+	SparkCutRequests requests;
+	requests.luaSoft = luaSoftSparkSkip;
+	requests.luaHard = luaHardSparkSkip;
+	requests.traction = tractionControlSparkSkip;
+	requests.launch = engine->launchController.getSparkSkipRatio();
+	requests.shiftTorqueReduction = engine->shiftTorqueReductionController.getSparkSkipRatio();
+	requests.rollingLaunch = engine->module<RollingLaunchControl>().unmock().getSparkSkipRatio();
+	engine->torqueReductionArbiter.updateSparkCut(requests);
 #endif // EFI_LAUNCH_CONTROL
 }
 

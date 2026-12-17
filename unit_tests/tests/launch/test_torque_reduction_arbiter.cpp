@@ -1,0 +1,94 @@
+#include "pch.h"
+
+#include "torque_reduction_arbiter.h"
+
+namespace {
+
+// Spark limiter targets as computed by SoftSparkLimiter::updateTargetSkipRatio() before the
+// arbiter existed. The arbiter must reproduce them exactly.
+float legacySoftTarget(const SparkCutRequests& r, bool useHardSkipInTraction) {
+	return r.luaSoft + (useHardSkipInTraction ? 0 : r.traction);
+}
+
+float legacyHardTarget(const SparkCutRequests& r, bool useHardSkipInTraction) {
+	return r.luaHard + (useHardSkipInTraction ? r.traction : 0)
+		+ (r.launch + r.shiftTorqueReduction + r.rollingLaunch);
+}
+
+TEST(TorqueReductionArbiter, legacyEquivalence) {
+	const float values[] = { 0, 0.05f, 0.3f, 1, 2.5f };
+	int combinations = 0;
+	for (bool useHardSkipInTraction : { false, true }) {
+		for (float luaSoft : values)
+		for (float luaHard : values)
+		for (float traction : values)
+		for (float launch : values)
+		for (float shift : values)
+		for (float rolling : values) {
+			SparkCutRequests r;
+			r.luaSoft = luaSoft;
+			r.luaHard = luaHard;
+			r.traction = traction;
+			r.launch = launch;
+			r.shiftTorqueReduction = shift;
+			r.rollingLaunch = rolling;
+
+			auto decision = arbitrateSparkCut(r, useHardSkipInTraction);
+			ASSERT_EQ(legacySoftTarget(r, useHardSkipInTraction), decision.softRatio);
+			ASSERT_EQ(legacyHardTarget(r, useHardSkipInTraction), decision.hardRatio);
+			combinations++;
+		}
+	}
+	EXPECT_EQ(2 * 5 * 5 * 5 * 5 * 5 * 5, combinations);
+}
+
+TEST(TorqueReductionArbiter, noRequestsNoOwner) {
+	auto decision = arbitrateSparkCut({}, false);
+	EXPECT_EQ(0, decision.softRatio);
+	EXPECT_EQ(0, decision.hardRatio);
+	EXPECT_EQ(TorqueReductionOwner::None, decision.owner);
+}
+
+TEST(TorqueReductionArbiter, ownerIsLargestContribution) {
+	SparkCutRequests r;
+	r.traction = 0.2f;
+	r.launch = 0.1f;
+	EXPECT_EQ(TorqueReductionOwner::Traction, arbitrateSparkCut(r, false).owner);
+
+	r.shiftTorqueReduction = 0.5f;
+	EXPECT_EQ(TorqueReductionOwner::ShiftTorqueReduction, arbitrateSparkCut(r, false).owner);
+
+	r.rollingLaunch = 0.6f;
+	EXPECT_EQ(TorqueReductionOwner::RollingLaunch, arbitrateSparkCut(r, true).owner);
+
+	// Lua soft and hard requests count together
+	r.luaSoft = 0.4f;
+	r.luaHard = 0.4f;
+	EXPECT_EQ(TorqueReductionOwner::Lua, arbitrateSparkCut(r, false).owner);
+}
+
+TEST(TorqueReductionArbiter, tieGoesToArmedFunction) {
+	SparkCutRequests r;
+	r.luaHard = 1;
+	r.traction = 1;
+	r.launch = 1;
+	EXPECT_EQ(TorqueReductionOwner::Launch, arbitrateSparkCut(r, false).owner);
+}
+
+TEST(TorqueReductionArbiter, engineAppliesDecisionAndPublishesLogChannels) {
+	EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+	engineConfiguration->useHardSkipInTraction = false;
+
+	engine->engineState.luaSoftSparkSkip = 0.1f;
+	engine->engineState.luaHardSparkSkip = 0.2f;
+	engine->engineState.tractionControlSparkSkip = 0.3f;
+	engine->engineState.updateSparkSkip();
+
+	EXPECT_NEAR(0.4f, engine->softSparkLimiter.getTargetSkipRatio(), EPS4D);
+	EXPECT_NEAR(0.2f, engine->hardSparkLimiter.getTargetSkipRatio(), EPS4D);
+	EXPECT_NEAR(40, engine->engineState.torqueReductionSoftSparkCut, EPS4D);
+	EXPECT_NEAR(20, engine->engineState.torqueReductionHardSparkCut, EPS4D);
+	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::Traction), engine->engineState.torqueReductionSparkCutOwner);
+}
+
+} // namespace

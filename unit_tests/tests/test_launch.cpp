@@ -222,12 +222,12 @@ TEST(LaunchControl, hardSkip) {
 	ASSERT_FALSE(hardSparkLimiter.shouldSkip());
 
 
-	hardSparkLimiter.updateTargetSkipRatio(1.0f, 0.0f);
+	hardSparkLimiter.setTargetSkipRatio(1.0f);
 	// open question if we need special handling of '1' or random would just work?
 	ASSERT_TRUE(hardSparkLimiter.shouldSkip());
 
 	int counter = 0;
-	hardSparkLimiter.updateTargetSkipRatio(0.5f, 0.0f);
+	hardSparkLimiter.setTargetSkipRatio(0.5f);
 	for (int i =0;i<1000;i++) {
 		if (hardSparkLimiter.shouldSkip()) {
 			counter++;

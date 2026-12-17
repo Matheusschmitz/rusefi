@@ -34,6 +34,7 @@
 #include "launch_control.h"
 #include "rolling_launch.h"
 #include "shift_torque_reduction_controller.h"
+#include "torque_reduction_arbiter.h"
 #include "nitrous_controller.h"
 #include "antilag_system.h"
 #include "start_stop.h"
@@ -249,6 +250,8 @@ public:
     SoftSparkLimiter softSparkLimiter{false};
     // technically not directly related to EFI_LAUNCH_CONTROL since useful for TCU
     SoftSparkLimiter hardSparkLimiter{true};
+    // single combination point of the spark cut requests feeding the two limiters above
+    TorqueReductionArbiter torqueReductionArbiter{};
 #endif // EFI_LAUNCH_CONTROL
 
 #if EFI_ANTILAG_SYSTEM

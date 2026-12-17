@@ -56,11 +56,7 @@ public:
 	/**
 	 * targetSkipRatio of '0' means 'do not skip', would always return false
 	 */
-	void updateTargetSkipRatio(
-		float luaSoftSparkSkip,
-		float tractionControlSparkSkip,
-		float launchOrShiftTorqueReductionControllerSparkSkipRatio = 0.0f
-	);
+	void setTargetSkipRatio(float ratio) { targetSkipRatio = ratio; }
 	[[nodiscard]] float getTargetSkipRatio() const { return targetSkipRatio; }
 
 	bool shouldSkip();

@@ -208,29 +208,6 @@ SoftSparkLimiter::SoftSparkLimiter(const bool p_allowHardCut)
 #endif // EFI_UNIT_TEST
 }
 
-void SoftSparkLimiter::updateTargetSkipRatio(
-	const float luaSparkSkip,
-	const float tractionControlSparkSkip,
-	const float launchOrShiftTorqueReductionControllerSparkSkipRatio
-) {
-	targetSkipRatio = luaSparkSkip;
-	if (engineConfiguration->useHardSkipInTraction) {
-		if (allowHardCut) {
-			targetSkipRatio += tractionControlSparkSkip;
-		}
-	} else if (!allowHardCut) {
-		targetSkipRatio += tractionControlSparkSkip;
-	}
-
-	if (allowHardCut) {
-		/*
-		 * We are applying launch controller spark skip ratio only for hard skip limiter (see
-		 * https://github.com/rusefi/rusefi/issues/6566#issuecomment-2153149902).
-		 */
-		targetSkipRatio += launchOrShiftTorqueReductionControllerSparkSkipRatio;
-	}
-}
-
 static tinymt32_t tinymt;
 
 bool SoftSparkLimiter::shouldSkip()  {

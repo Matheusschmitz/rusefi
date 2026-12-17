@@ -1,0 +1,65 @@
+/**
+ * @file torque_reduction_arbiter.h
+ *
+ * Single combination point for torque reduction requests.
+ *
+ * Launch, rolling launch, shift torque reduction (flat shift), traction control and Lua each
+ * hand their spark cut request to the arbiter instead of feeding the spark limiters directly.
+ * The arbiter combines them, applies the result to the soft and hard spark limiters and reports
+ * which function contributed the most, so a log can answer "who cut here?".
+ *
+ * Combination rule: the legacy one, kept identical so existing tunes behave the same
+ * (see TorqueReductionArbiter.legacyEquivalence):
+ *  - soft limiter: Lua soft request, plus traction unless useHardSkipInTraction
+ *  - hard limiter: Lua hard request, plus traction if useHardSkipInTraction, plus launch,
+ *    shift torque reduction and rolling launch
+ * Requests are 0..1 ratios and are summed without clamping; a target of 1 or more cuts every
+ * spark the limiter is allowed to cut.
+ *
+ * LimpManager protections (main rev limiter, launch full cut, ...) are applied on top of this.
+ */
+
+#pragma once
+
+#include <cstdint>
+
+// Values are logged as torqueReductionSparkCutOwner: append only, never renumber.
+enum class TorqueReductionOwner : uint8_t {
+	None = 0,
+	Lua = 1,
+	Traction = 2,
+	Launch = 3,
+	ShiftTorqueReduction = 4,
+	RollingLaunch = 5,
+};
+
+struct SparkCutRequests {
+	float luaSoft = 0;
+	float luaHard = 0;
+	float traction = 0;
+	float launch = 0;
+	float shiftTorqueReduction = 0;
+	float rollingLaunch = 0;
+};
+
+struct SparkCutDecision {
+	float softRatio = 0;
+	float hardRatio = 0;
+	// the request with the largest contribution, None when nothing is cut
+	TorqueReductionOwner owner = TorqueReductionOwner::None;
+};
+
+SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tractionUsesHardLimiter);
+
+class TorqueReductionArbiter {
+public:
+	// Combines the requests, applies them to the engine's spark limiters and publishes log channels.
+	void updateSparkCut(const SparkCutRequests& requests);
+
+	const SparkCutDecision& getSparkCut() const {
+		return m_sparkCut;
+	}
+
+private:
+	SparkCutDecision m_sparkCut;
+};

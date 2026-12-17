@@ -162,12 +162,20 @@ PreLaunch: interpolateClamped(S, initialPercent / 100,
 Launch:    1
 ```
 
-`EngineState::updateSparkSkip()` adds launch and shift-torque-reduction requests
+`EngineState::updateSparkSkip()` collects the spark-cut requests of launch,
+rolling launch, shift torque reduction, traction control and Lua and hands them
+to `TorqueReductionArbiter` (`torque_reduction_arbiter.h`), the single point that
+sets both limiter targets. Launch, rolling launch and shift torque reduction go
 to the **hard** `SoftSparkLimiter`. The class name covers both limiters: the
 hard instance permits consecutive skips, including 100% cut; the soft instance
 forces a firing opportunity after each skip. Launch never uses that soft
-instance. Lua and the selected traction-control skip path can add requests;
-the sum is not clamped in `updateTargetSkipRatio()`.
+instance. Lua requests go to their own limiter and traction to the one selected
+by `useHardSkipInTraction`; the sums are not clamped. The arbiter publishes the
+resulting targets in percent (`torqueReductionSoftSparkCut`,
+`torqueReductionHardSparkCut`) and the request with the largest contribution
+(`torqueReductionSparkCutOwner`: 0 none, 1 Lua, 2 traction, 3 launch, 4 shift
+torque reduction, 5 rolling launch; ties go to the earlier of launch, rolling
+launch, shift torque reduction, traction, Lua).
 
 At each eligible ignition event, `spark_logic.cpp` uses the limiters to decide
 whether to skip scheduling that event. Hard skips use a pseudorandom comparison
