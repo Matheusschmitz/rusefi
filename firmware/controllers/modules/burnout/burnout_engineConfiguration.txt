@@ -1,0 +1,18 @@
+! Burnout mode: own RPM limiter and timing to heat the tyres with the car held. Zero-safe: off.
+! [tag:burnout_mode] Explained in burnout.h.
+#define burnout_activation_e_enum "Switch input", "Lua", "INVALID", "INVALID"
+custom burnout_activation_e 1 bits, U08, @OFFSET@, [0:1], @@burnout_activation_e_enum@@
+bit burnoutEnabled,"enabled","disabled";Burnout mode: while the burnout input is held - RPM limited to Burnout RPM by ignition cut - optional timing and fuel - traction control and fuel trim learning suspended.
+bit burnoutTimingEnabled,"yes","no";Use Burnout timing as the absolute ignition timing during burnout.
+bit burnoutAllowWithoutVss,"yes","no";Allow burnout when vehicle speed is invalid. Off: an invalid speed refuses burnout.
+burnout_activation_e burnoutActivationMode;Switch input: the burnout pin. Lua: setBurnoutTrigger().
+switch_input_pin_e burnoutActivatePin;Burnout input. Can share the line lock wire.
+pin_input_mode_e burnoutActivatePinMode;
+uint16_t burnoutRpm;Every spark is cut at and above this RPM during burnout.;"rpm", 1, 0, 0, 15000, 0
+uint16_t burnoutRpmHysteresis;Sparks return below Burnout RPM minus this value.;"rpm", 1, 0, 0, 2000, 0
+int8_t burnoutTiming;Absolute ignition timing during burnout when enabled. Retarding lowers power and raises EGT.;"deg", 1, 0, -30, 50, 0
+int8_t burnoutFuelAdderPercent;Fuel change during burnout.;"%", 1, 0, -50, 50, 0
+uint8_t burnoutMaxSpeed;Burnout ends at this vehicle speed. Zero disables the limit.;"kph", 1, 0, 0, 255, 0
+int8_t burnoutMinClt;Burnout is refused below this coolant temperature. Invalid coolant temperature refuses burnout.;"C", 1, 0, -40, 120, 0
+uint8_t autoscale burnoutMaxTime;Burnout ends after this time and needs the input released. Zero disables the limit.;"s", 0.1, 0, 0, 25, 1
+uint16_t burnoutMaxEgt;Burnout ends when EGT 1 reaches this value or is invalid. Zero disables the check.;"C", 1, 0, 0, 1500, 0

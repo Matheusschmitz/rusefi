@@ -1,0 +1,16 @@
+struct_no_prefix burnout_state_s
+
+	bit burnoutActive;Burnout: active
+	bit burnoutInput;Burnout: input
+	bit luaBurnoutRequest;Burnout: Lua request
+	bit burnoutNeedsRelease;Burnout: release input to re-arm
+	bit burnoutInputStuck;Burnout: input stuck
+	bit burnoutCltTooLow;Burnout: CLT too low or invalid
+	bit burnoutSpeedBlocked;Burnout: speed high or invalid
+	bit burnoutEgtFault;Burnout: EGT high or invalid
+	bit burnoutTimedOut;Burnout: max time reached
+	bit burnoutCutActive;Burnout: RPM cut active
+
+	float burnoutTime;Burnout: time;"s", 1, 0, 0, 100, 1
+
+end_struct

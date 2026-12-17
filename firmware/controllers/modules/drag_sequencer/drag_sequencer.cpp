@@ -67,6 +67,22 @@ void DragSequencer::update(efitick_t nowNt) {
 		return;
 	}
 
+	// [tag:burnout_mode] BURNOUT while burnout mode is active, outside a run; NORMAL afterwards,
+	// from where the launch input stages as usual
+	if (getState() != drag_state_e::Run) {
+		if (engine->module<BurnoutController>().unmock().isActive()) {
+			enterNormal();
+			dragState = static_cast<uint8_t>(drag_state_e::Burnout);
+			m_wasStaged = false;
+			auto speed = Sensor::get(SensorType::VehicleSpeed);
+			m_prevSpeedBelowDetect = !speed.Valid || speed.Value < engineConfiguration->launchDetectSpeed;
+			return;
+		}
+		if (getState() == drag_state_e::Burnout) {
+			enterNormal();
+		}
+	}
+
 	const auto& launch = engine->launchController;
 	const bool stagedNow = engineConfiguration->launchControlEnabled
 		&& launch.isLaunchLatched && launch.speedCondition;

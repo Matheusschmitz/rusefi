@@ -218,9 +218,9 @@ by `useHardSkipInTraction`; the sums are not clamped. The arbiter publishes the
 resulting targets in percent (`torqueReductionSoftSparkCut`,
 `torqueReductionHardSparkCut`) and the request with the largest contribution
 (`torqueReductionSparkCutOwner`: 0 none, 1 Lua, 2 traction, 3 launch, 4 shift
-torque reduction, 5 rolling launch; ties go to the earlier of launch, rolling
-launch, shift torque reduction, traction, Lua). `torqueReductionTimingOwner` uses
-the same values for ignition timing: an absolute timing override (launch,
+torque reduction, 5 rolling launch, 6 burnout; ties go to the earlier of
+burnout, launch, rolling launch, shift torque reduction, traction, Lua). `torqueReductionTimingOwner` uses
+the same values for ignition timing: an absolute timing override (burnout, launch,
 shift torque reduction) wins, otherwise the largest retard (traction timing
 drop, rolling-launch retard). The timing channel only reports; the advance
 calculation applies the changes itself.

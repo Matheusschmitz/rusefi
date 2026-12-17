@@ -20,7 +20,8 @@ SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tracti
 	 * Launch, rolling launch and shift torque reduction only use the hard limiter (see
 	 * https://github.com/rusefi/rusefi/issues/6566#issuecomment-2153149902).
 	 */
-	result.hardRatio += requests.launch + requests.shiftTorqueReduction + requests.rollingLaunch;
+	result.hardRatio += requests.launch + requests.shiftTorqueReduction + requests.rollingLaunch
+		+ requests.burnout;
 
 	// Ties go to the earlier entry: the function the driver armed explicitly wins over the
 	// corrections that act on top of it.
@@ -28,6 +29,7 @@ SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tracti
 		TorqueReductionOwner owner;
 		float value;
 	} contributions[] = {
+		{ TorqueReductionOwner::Burnout, requests.burnout },
 		{ TorqueReductionOwner::Launch, requests.launch },
 		{ TorqueReductionOwner::RollingLaunch, requests.rollingLaunch },
 		{ TorqueReductionOwner::ShiftTorqueReduction, requests.shiftTorqueReduction },

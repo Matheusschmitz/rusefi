@@ -12,7 +12,7 @@
  * (see TorqueReductionArbiter.legacyEquivalence):
  *  - soft limiter: Lua soft request, plus traction unless useHardSkipInTraction
  *  - hard limiter: Lua hard request, plus traction if useHardSkipInTraction, plus launch,
- *    shift torque reduction and rolling launch
+ *    shift torque reduction, rolling launch and burnout
  * Requests are 0..1 ratios and are summed without clamping; a target of 1 or more cuts every
  * spark the limiter is allowed to cut.
  *
@@ -33,6 +33,7 @@ enum class TorqueReductionOwner : uint8_t {
 	Launch = 3,
 	ShiftTorqueReduction = 4,
 	RollingLaunch = 5,
+	Burnout = 6,
 };
 
 struct SparkCutRequests {
@@ -42,6 +43,7 @@ struct SparkCutRequests {
 	float launch = 0;
 	float shiftTorqueReduction = 0;
 	float rollingLaunch = 0;
+	float burnout = 0;
 };
 
 struct SparkCutDecision {

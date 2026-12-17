@@ -320,6 +320,14 @@ Usages:
     engineModule: RollingLaunchControl
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
+  - name: burnout_state
+    java: Burnout.java
+    folder: controllers/modules/burnout
+    prepend: integration/rusefi_config_shared.txt
+    output_name: burnout
+    engineModule: BurnoutController
+    conditional_compilation: "EFI_LAUNCH_CONTROL"
+
   - name: drag_sequencer_state
     java: DragSequencer.java
     folder: controllers/modules/drag_sequencer

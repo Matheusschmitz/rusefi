@@ -33,6 +33,7 @@
 #include "injector_model.h"
 #include "launch_control.h"
 #include "rolling_launch.h"
+#include "burnout.h"
 #include "drag_sequencer.h"
 #include "shift_torque_reduction_controller.h"
 #include "torque_reduction_arbiter.h"
@@ -202,6 +203,8 @@ public:
 #if EFI_LAUNCH_CONTROL
         NitrousController,
         RollingLaunchControl,
+        // before DragSequencer, which shows BURNOUT from it
+        BurnoutController,
         DragSequencer,
 #endif // EFI_LAUNCH_CONTROL
 #if EFI_LTFT_CONTROL

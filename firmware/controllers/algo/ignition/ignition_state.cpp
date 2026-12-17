@@ -88,7 +88,12 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
   // invalid ratio as zero would select the lowest slip row, which is the high-slip row when the
   // ratio is undriven / driven, and cut power with no slip information at all.
   auto wheelSlip = Sensor::get(SensorType::WheelSlipRatio);
-  if (wheelSlip.Valid) {
+  bool tractionSuspended = false;
+#if EFI_LAUNCH_CONTROL
+  // [tag:burnout_mode] the driven wheels are meant to spin during burnout
+  tractionSuspended = engine->module<BurnoutController>().unmock().isActive();
+#endif // EFI_LAUNCH_CONTROL
+  if (wheelSlip.Valid && !tractionSuspended) {
     engine->ignitionState.tractionAdvanceDrop = tcTimingDropTable.getValue(wheelSlip.Value, vehicleSpeed);
     // the table is in percent, the spark limiters take a 0..1 ratio
     engine->engineState.tractionControlSparkSkip = tcSparkSkipTable.getValue(wheelSlip.Value, vehicleSpeed) / 100.0f;
@@ -159,6 +164,11 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
 #endif
 
 #if EFI_LAUNCH_CONTROL
+	if (engineConfiguration->burnoutTimingEnabled && engine->module<BurnoutController>().unmock().isActive()) {
+		// [tag:burnout_mode] absolute burnout timing wins over launch and flat shift timing
+		engine->torqueReductionArbiter.reportTimingOverride(TorqueReductionOwner::Burnout);
+		return engineConfiguration->burnoutTiming;
+	}
 	if (engineConfiguration->launchControlEnabled && engineConfiguration->enableLaunchRetard) {
 		const float launchAngle = engineConfiguration->launchTimingRetard;
 		if (engine->launchController.isPreLaunchCondition) {

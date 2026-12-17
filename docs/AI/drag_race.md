@@ -12,7 +12,7 @@ configuration field is zero-safe, so older tunes keep it off.
 | Value | State | Meaning |
 | --- | --- | --- |
 | 0 | Normal | No run in progress. |
-| 1 | Burnout | Reserved, not implemented. |
+| 1 | Burnout | Burnout mode is active (see "Burnout mode" below); outside a run only. Ends to Normal, from where the launch input stages as usual. |
 | 2 | Staged | Launch control is enabled, its activation input is held and latched (`isLaunchLatched`), and the speed is below the Launch speed threshold (`speedCondition`). |
 | 3 | Rolling | Reserved, not implemented. |
 | 4 | Run | From the detected launch (t = 0) to the end of run. |
@@ -69,9 +69,42 @@ reduction axes) can therefore be scheduled by time since launch. Because the
 value is 0 outside a run, a blend whose zero-time bias is 0 has no effect off
 the track.
 
+## Burnout mode
+
+`BurnoutController` (`firmware/controllers/modules/burnout/`, `[tag:burnout_mode]`,
+overview in `burnout.h`) is independent of the sequencer; the sequencer only
+shows its state. It is off unless `burnoutEnabled` is set (zero-safe).
+
+- **Input**: `burnoutActivatePin` (Switch input) or `setBurnoutTrigger(bool)`
+  (Lua, a level cleared on script reload). The ECU never drives a line lock
+  solenoid.
+- **Conditions**, checked continuously: coolant valid and at least
+  `burnoutMinClt`; vehicle speed valid (unless `burnoutAllowWithoutVss`) and
+  below `burnoutMaxSpeed` (0 = no limit); EGT 1 valid and below `burnoutMaxEgt`
+  when that is set; RPM above zero.
+- **While active**: every spark is cut from `burnoutRpm` until RPM falls below
+  `burnoutRpm - burnoutRpmHysteresis` (hard limiter, `TorqueReductionOwner::Burnout`
+  = 6, which wins ties); `burnoutTiming` is the absolute timing when
+  `burnoutTimingEnabled` (it overrides launch and flat shift timing); fuel is
+  multiplied by `1 + burnoutFuelAdderPercent / 100`; traction control timing
+  drop, spark skip and ETB drop are zero; STFT is disabled
+  (`stftDisabledBurnout` = 11) and LTFT learning paused.
+- **Exit**: releasing the input ends burnout. Leaving through a failed
+  condition, the speed limit or `burnoutMaxTime` latches `burnoutNeedsRelease`:
+  burnout restarts only after the input is released. An input held at or above
+  the speed limit is reported as `burnoutInputStuck` and never starts burnout.
+
+Log channels: `burnoutActive`, `burnoutInput`, `burnoutCutActive`,
+`burnoutTime` and one bit per refusal or exit reason. Settings: Burnout dialog
+(menu next to Rolling Launch Control).
+
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and
 without debounce, blips, confirmation, false start, invalid speed, the end-of-run
 conditions, a stuck input and its speed fallback, the speed and Lua sources with
 and without staging, engine stop and the GPPWM channel.
+`unit_tests/tests/test_burnout.cpp` covers the RPM limiter and its hysteresis,
+the refusals (coolant, speed, stuck input), the speed, time and EGT exits with
+the release latch, timing/fuel/traction while active, the sequencer state and
+the Lua reload.

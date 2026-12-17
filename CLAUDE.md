@@ -238,7 +238,7 @@ For detailed technical documentation intended for AI assistants, see:
 - [Acceleration Enrichment](docs/AI/acceleration_enrichment.md) - Four selectable AE modes including Lua mass injection, independent wall wetting, TPS sampling, correction units, flex compensation and diagnostics.
 - [Ignition System](docs/AI/ignition_system.md) - Timing calculation and spark scheduling.
 - [Launch Control](docs/AI/launch_control.md) - Activation modes, RPM arming latch, pre-launch timing/skip ramps, full cuts, shared-clutch flat shift, fuel-trim learning and diagnostic limitations.
-- [Drag Race Sequencer](docs/AI/drag_race.md) - NORMAL/STAGED/RUN state machine, launch detection sources, confirmation/false start, end of run and the time-since-launch GPPWM channel.
+- [Drag Race Sequencer](docs/AI/drag_race.md) - NORMAL/STAGED/RUN state machine, launch detection sources, confirmation/false start, end of run, the time-since-launch GPPWM channel and burnout mode.
 - [Rev Limiters](docs/AI/rev_limiters.md) - Constant/CLT hard limits, strict hysteresis, timing/fuel ramps, independent ETB taper, fault ceilings, cut priority and diagnostics.
 - [Engine State Machine](docs/AI/engine_state_machine.md) - Operating-state classification, shift recognition and optional STFT region selection.
 - [VVT Control](docs/AI/vvt_control.md) - Activation gates, oil-pressure base duty, scheduled P gain, integral bounds and diagnostics.

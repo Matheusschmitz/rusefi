@@ -729,6 +729,11 @@ extern int luaCommandCounters[LUA_BUTTON_COUNT];
   	engine->launchController.luaLaunchState = value;
 		return 0;
 	});
+	lua_register(lState, "setBurnoutTrigger", [](lua_State* l) {
+		// level: held until cleared; used when burnoutActivationMode is Lua
+		engine->module<BurnoutController>().unmock().luaBurnoutRequest = lua_toboolean(l, 1);
+		return 0;
+	});
 	lua_register(lState, "setDragLaunch", [](lua_State* /*l*/) {
 		// one-shot: marks t = 0 on the next fast callback when launchDetectSource is Lua
 		engine->module<DragSequencer>()->requestLuaLaunch();

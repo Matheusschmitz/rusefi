@@ -943,7 +943,8 @@ typedef enum __attribute__ ((__packed__)) {
 	stftDisabledDFCO = 7,
 	stftDisabledTpsAccel = 8,
 	stftDisabledFuelCut = 9,
-	stftDisabledLaunch = 10
+	stftDisabledLaunch = 10,
+	stftDisabledBurnout = 11
 } stft_state_e;
 
 typedef enum __attribute__((__packed__)) {
@@ -1015,6 +1016,12 @@ enum class launch_boost_mode_e : uint8_t {
 	Off = 0,
 	FixedDuty = 1,
 	TargetPressure = 2,
+};
+
+// burnoutActivationMode in burnout_engineConfiguration.txt: append only.
+enum class burnout_activation_e : uint8_t {
+	SwitchInput = 0,
+	Lua = 1,
 };
 
 enum class fuel_pump_mode_e : uint8_t {

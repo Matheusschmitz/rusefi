@@ -11,7 +11,7 @@
  * Evaluated in the fast callback after launch control: t = 0 has the fast callback resolution
  * (about 5 ms), not an input interrupt timestamp.
  *
- * BURNOUT and ROLLING are reserved drag_state_e values for later phases.
+ * BURNOUT is shown while burnout mode is active (burnout.h). ROLLING is reserved for a later phase.
  */
 
 #pragma once
