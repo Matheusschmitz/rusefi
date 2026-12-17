@@ -1,0 +1,17 @@
+! Active (closed loop) traction control by wheel slip. Zero-safe: off.
+! [tag:active_tc] Explained in active_tc.h.
+#define ACTIVE_TC_GEAR_SIZE 6
+#define ACTIVE_TC_SPEED_SIZE 6
+bit activeTcEnabled,"enabled","disabled";Closed loop traction control: holds the wheel slip at a target by drag gear and speed. Replaces the open loop traction timing and spark skip tables - the ETB drop table stays.
+bit activeTcOutsideRun,"yes","no";Also act outside a drag run. Off: only during RUN of the drag sequencer.
+bit activeTcSlipInverted,"undriven / driven","driven / undriven";How the wheel slip ratio is wired. driven / undriven: slip % = (ratio - 1) x 100. undriven / driven: slip % = (1 / ratio - 1) x 100.
+uint8_t activeTcMinSpeed;No closed loop below this vehicle speed: the slip ratio is not meaningful near standstill. Invalid speed also disables it.;"kph", 1, 0, 0, 100, 0
+uint16_t autoscale activeTcP;Reduction per % of slip above the target.;"%", 0.1, 0, 0, 1000, 1
+uint16_t autoscale activeTcI;Reduction added per second for each % of slip above the target. It decays below the target.;"%", 0.1, 0, 0, 1000, 1
+uint16_t autoscale activeTcD;Reduction per 100 %/s of slip rise.;"%", 0.1, 0, 0, 1000, 1
+uint8_t activeTcMaxRetard;Timing removed at 100 % reduction. From 0 to 100 % the reduction retards timing.;"deg", 1, 0, 0, 40, 0
+uint8_t activeTcMaxCut;Spark cut at 200 % reduction. From 100 to 200 % the reduction cuts sparks.;"%", 1, 0, 0, 100, 0
+uint16_t activeTcRecoveryRate;The reduction rises at once and returns at this rate. Zero returns at once.;"%/s", 1, 0, 0, 10000, 0
+uint8_t[ACTIVE_TC_GEAR_SIZE] activeTcGearBins;;"gear", 1, 0, 0, 10, 0
+uint8_t[ACTIVE_TC_SPEED_SIZE] activeTcSpeedBins;;"kph", 1, 0, 0, 255, 0
+uint8_t[ACTIVE_TC_GEAR_SIZE x ACTIVE_TC_SPEED_SIZE] autoscale activeTcTargetTable;Slip target by drag gear and vehicle speed.;"%", 0.5, 0, 0, 100, 1

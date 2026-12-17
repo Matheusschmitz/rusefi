@@ -92,6 +92,8 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
 #if EFI_LAUNCH_CONTROL
   // [tag:burnout_mode] the driven wheels are meant to spin during burnout
   tractionSuspended = engine->module<BurnoutController>().unmock().isActive();
+  // [tag:active_tc] the closed loop controller replaces the open loop timing and skip tables
+  tractionSuspended = tractionSuspended || engineConfiguration->activeTcEnabled;
 #endif // EFI_LAUNCH_CONTROL
   if (wheelSlip.Valid && !tractionSuspended) {
     engine->ignitionState.tractionAdvanceDrop = tcTimingDropTable.getValue(wheelSlip.Value, vehicleSpeed);
@@ -119,6 +121,10 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
     const float passiveTiming = engine->module<PassiveTractionControl>().unmock().getTimingAdder();
     advanceAngle += passiveTiming;
     engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::PassiveTraction, -passiveTiming);
+    // [tag:active_tc] closed loop slip control
+    const float activeRetard = engine->module<ActiveTractionControl>().unmock().getTimingRetard();
+    advanceAngle -= activeRetard;
+    engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::ActiveTraction, activeRetard);
   }
 #endif // EFI_LAUNCH_CONTROL
 

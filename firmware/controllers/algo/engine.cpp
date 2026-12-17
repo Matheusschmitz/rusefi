@@ -369,6 +369,7 @@ void Engine::resetLua() {
 	launchController.luaLaunchState = false;
 	module<BurnoutController>().unmock().luaBurnoutRequest = false;
 	module<DragSequencer>().unmock().luaDragGear = 0;
+	module<ActiveTractionControl>().unmock().resetLua();
 	engineState.luaSoftSparkSkip = 0;
 	// the spark limiters pick these up on the next ignition advance update
 	engineState.luaHardSparkSkip = 0;

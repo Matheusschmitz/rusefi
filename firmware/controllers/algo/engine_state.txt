@@ -68,7 +68,7 @@ struct_no_prefix engine_state_s
 	float tractionControlSparkSkip
 	float torqueReductionSoftSparkCut;Torque reduction: soft spark cut;"%", 1, 0, 0, 100, 1
 	float torqueReductionHardSparkCut;Torque reduction: hard spark cut;"%", 1, 0, 0, 100, 1
-	! TorqueReductionOwner: 0 none, 1 Lua, 2 traction, 3 launch, 4 shift torque reduction, 5 rolling launch, 6 burnout, 7 gear, 8 engine acceleration, 9 passive traction
+	! TorqueReductionOwner: 0 none, 1 Lua, 2 traction, 3 launch, 4 shift torque reduction, 5 rolling launch, 6 burnout, 7 gear, 8 engine acceleration, 9 passive traction, 10 active traction
 	uint8_t torqueReductionSparkCutOwner;Torque reduction: spark cut owner;"", 1, 0, 0, 10, 0
 	! same TorqueReductionOwner values
 	uint8_t torqueReductionTimingOwner;Torque reduction: timing owner;"", 1, 0, 0, 10, 0

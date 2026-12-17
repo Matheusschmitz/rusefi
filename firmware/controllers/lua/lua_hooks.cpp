@@ -740,6 +740,11 @@ extern int luaCommandCounters[LUA_BUTTON_COUNT];
 		engine->module<DragSequencer>().unmock().luaDragGear = gear < 0 || gear > 6 ? 0 : gear;
 		return 0;
 	});
+	lua_register(lState, "setTractionKnob", [](lua_State* l) {
+		// [tag:active_tc] dash knob: 0..100 % of the slip target, 100 after a script reload
+		engine->module<ActiveTractionControl>().unmock().setKnob(luaL_checknumber(l, 1));
+		return 0;
+	});
 	lua_register(lState, "setDragLaunch", [](lua_State* /*l*/) {
 		// one-shot: marks t = 0 on the next fast callback when launchDetectSource is Lua
 		engine->module<DragSequencer>()->requestLuaLaunch();

@@ -189,6 +189,37 @@ since launch" axis. The default curves are 15000 rpm, so selecting a curve
 source reduces nothing until the curve is filled from a good run. Settings:
 Passive Traction Control (by time), next to the other traction control entries.
 
+## Active traction control
+
+`ActiveTractionControl` (`firmware/controllers/modules/active_tc/`,
+`[tag:active_tc]`, overview in `active_tc.h`) holds the wheel slip at a target.
+It is off unless `activeTcEnabled`; while enabled it replaces the open loop
+traction timing and spark skip tables (the ETB drop table stays).
+
+- **Slip**: `activeTcSlip` = (ratio - 1) x 100 from `WheelSlipRatio`, or
+  (1 / ratio - 1) x 100 with `activeTcSlipInverted` (ratio wired undriven /
+  driven). An invalid or non-finite ratio, or 0 when inverted, sets
+  `activeTcSlipInvalid` and disables the controller.
+- **Target**: `activeTcTargetTable` by drag gear (`dragGearFallback` when
+  unknown) and vehicle speed, scaled by the Lua knob `setTractionKnob(0..100)`
+  (`activeTcKnob`, 100 after a script reload).
+- **Reduction** (0..200 %): `activeTcP` x error + an integral (`activeTcI` per
+  second, decays below the target, no wind-up while saturated) + `activeTcD` per
+  100 %/s of slip rise. It rises at once and returns at `activeTcRecoveryRate`.
+  0..100 % removes timing up to `activeTcMaxRetard`, 100..200 % cuts sparks up to
+  `activeTcMaxCut` through the arbiter (`TorqueReductionOwner::ActiveTraction` =
+  10, the limiter selected by `useHardSkipInTraction`).
+- **Gates**: only during Run unless `activeTcOutsideRun`; never during burnout;
+  vehicle speed must be valid and at least `activeTcMinSpeed`
+  (`activeTcBelowMinSpeed`). Engine acceleration and passive traction control are
+  independent and cover standstill and sensor faults.
+
+The vehicle speed used for the target axis and minimum speed is `VehicleSpeed`;
+with a gearbox speed sensor on a rear-drive car that is a driven-wheel speed.
+Fuel cut and throttle/boost steps of the intervention ladder are not
+implemented. Settings: Active Traction Control (closed loop slip), next to the
+other traction control entries.
+
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and
@@ -209,3 +240,8 @@ the fallback gear, shift blanking, the noise fault, invalid RPM and burnout.
 tables by gear and time with the fallback gear, the arbiter and timing, the
 engine RPM curve and band, summed cuts, the recovery rate, the output shaft
 curve with an invalid shaft, and an unconfirmed launch.
+`unit_tests/tests/test_active_tc.cpp` covers the default, the Run gate, retard
+then cut, the inverted ratio, invalid slip and low or invalid speed, the target
+by gear and speed with the Lua knob and reload, the integral and derivative,
+the recovery rate, replacing the open loop tables through the arbiter, and
+burnout.

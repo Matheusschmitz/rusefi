@@ -81,6 +81,7 @@ the launch and rolling-idle trigger setters take integers and write controller s
 | `setLaunchTrigger(0 or 1)` | `launchController.luaLaunchState` (EFI_LAUNCH_CONTROL); selects the raw input in Lua activation mode, with native launch gates still applied. See [Launch Control](launch_control.md) for arming and reset behavior. |
 | `setBurnoutTrigger(bool)` | Burnout input when `burnoutActivationMode` is Lua; a level, cleared on script reload. See [Drag Race Sequencer](drag_race.md#burnout-mode). |
 | `setDragGear(n)` | Drag gear when `dragGearSource` is Lua; 0..6 (other values are 0), held until changed and cleared on script reload. See [Drag Race Sequencer](drag_race.md#drag-gear-and-per-gear-controls). |
+| `setTractionKnob(percent)` | Active traction control target scale, 0..100 % of `activeTcTargetTable` (a dash knob read by Lua); 100 after a script reload. See [Drag Race Sequencer](drag_race.md#active-traction-control). |
 | `setDragLaunch()` | One-shot launch request for the drag sequencer when `launchDetectSource` is Lua; see [Drag Race Sequencer](drag_race.md). |
 | `setRollingIdleTrigger(0 or 1)` | `antilagController.luaAntilagState` (EFI_ANTILAG_SYSTEM) |
 

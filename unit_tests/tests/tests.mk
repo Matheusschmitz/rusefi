@@ -175,6 +175,7 @@ TESTS_SRC_CPP = \
 	tests/test_drag_gear.cpp \
 	tests/test_engine_accel_tc.cpp \
 	tests/test_passive_tc.cpp \
+	tests/test_active_tc.cpp \
 	tests/engine_state_machine/test_engine_state_machine.cpp \
 	tests/test_fuel_map.cpp \
 	tests/test_gear_detector.cpp \

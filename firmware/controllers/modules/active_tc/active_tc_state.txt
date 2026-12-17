@@ -1,0 +1,15 @@
+struct_no_prefix active_tc_state_s
+
+	bit activeTcArmed;Active TC: armed
+	bit activeTcActive;Active TC: reducing
+	bit activeTcSlipInvalid;Active TC: slip invalid
+	bit activeTcBelowMinSpeed;Active TC: below min speed
+
+	float activeTcSlip;Active TC: slip;"%", 1, 0, -100, 500, 1
+	float activeTcTarget;Active TC: slip target;"%", 1, 0, 0, 100, 1
+	float activeTcKnob;Active TC: target knob;"%", 1, 0, 0, 100, 0
+	float activeTcReduction;Active TC: reduction;"%", 1, 0, 0, 200, 1
+	float activeTcRetard;Active TC: timing retard;"deg", 1, 0, 0, 60, 1
+	float activeTcCut;Active TC: spark cut;"%", 1, 0, 0, 100, 1
+
+end_struct

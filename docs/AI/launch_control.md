@@ -219,15 +219,15 @@ resulting targets in percent (`torqueReductionSoftSparkCut`,
 `torqueReductionHardSparkCut`) and the request with the largest contribution
 (`torqueReductionSparkCutOwner`: 0 none, 1 Lua, 2 traction, 3 launch, 4 shift
 torque reduction, 5 rolling launch, 6 burnout, 7 per-gear RPM limit, 8 engine
-acceleration traction control, 9 passive traction control; ties go to the
-earlier of burnout, launch, rolling launch, shift torque reduction, gear,
-passive traction, engine acceleration, traction, Lua). Engine acceleration and
-passive traction control use the same limiter as slip traction control
-(`useHardSkipInTraction`). `torqueReductionTimingOwner` uses
+acceleration traction control, 9 passive traction control, 10 active traction
+control; ties go to the earlier of burnout, launch, rolling launch, shift torque
+reduction, gear, passive traction, engine acceleration, active traction,
+traction, Lua). Engine acceleration, passive and active traction control use the
+same limiter as slip traction control (`useHardSkipInTraction`). `torqueReductionTimingOwner` uses
 the same values for ignition timing: an absolute timing override (burnout, launch,
 shift torque reduction) wins, otherwise the largest retard (traction timing
 drop, rolling-launch retard, per-gear timing adder, engine acceleration
-traction control, passive traction control). The timing channel only reports; the advance
+traction control, passive and active traction control). The timing channel only reports; the advance
 calculation applies the changes itself.
 
 At each eligible ignition event, `spark_logic.cpp` uses the limiters to decide

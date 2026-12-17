@@ -352,6 +352,14 @@ Usages:
     engineModule: PassiveTractionControl
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
+  - name: active_tc_state
+    java: ActiveTc.java
+    folder: controllers/modules/active_tc
+    prepend: integration/rusefi_config_shared.txt
+    output_name: active_tc
+    engineModule: ActiveTractionControl
+    conditional_compilation: "EFI_LAUNCH_CONTROL"
+
   - name: burst_knock_state
     java: BurstKnock.java
     folder: controllers/modules/burst_knock

@@ -23,6 +23,7 @@ include $(PROJECT_DIR)/controllers/modules/burnout/burnout.mk
 include $(PROJECT_DIR)/controllers/modules/drag_sequencer/drag_sequencer.mk
 include $(PROJECT_DIR)/controllers/modules/engine_accel_tc/engine_accel_tc.mk
 include $(PROJECT_DIR)/controllers/modules/passive_tc/passive_tc.mk
+include $(PROJECT_DIR)/controllers/modules/active_tc/active_tc.mk
 include $(PROJECT_DIR)/controllers/modules/burst_knock/burst_knock.mk
 include $(PROJECT_DIR)/controllers/modules/engine_state_machine/engine_state_machine.mk
 include $(PROJECT_DIR)/controllers/modules/wot_enrichment/wot_enrichment.mk

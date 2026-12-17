@@ -405,6 +405,15 @@ const passive_tc_state_s* getLiveData(size_t) {
 }
 
 template<>
+const active_tc_state_s* getLiveData(size_t) {
+#if EFI_LAUNCH_CONTROL
+	return &engine->module<ActiveTractionControl>().unmock();
+#else
+	return nullptr;
+#endif
+}
+
+template<>
 const burst_knock_state_s* getLiveData(size_t) {
 	return &engine->module<BurstKnock>().unmock();
 }
