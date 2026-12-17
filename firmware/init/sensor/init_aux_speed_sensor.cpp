@@ -23,9 +23,9 @@ public:
 		: Sensor(SensorType::WheelSlipRatio) {}
 
 	SensorResult get() const final override {
-		auto value1 = auxSpeed1.get();
-		auto value2 =
-				engineConfiguration->useVssAsSecondWheelSpeed ? Sensor::get(SensorType::VehicleSpeed) : auxSpeed2.get();
+		auto value1 = Sensor::get(SensorType::AuxSpeed1);
+		auto value2 = Sensor::get(
+				engineConfiguration->useVssAsSecondWheelSpeed ? SensorType::VehicleSpeed : SensorType::AuxSpeed2);
 		if (!value1.Valid || !value2.Valid) {
 			return UnexpectedCode::Unknown;
 		}
