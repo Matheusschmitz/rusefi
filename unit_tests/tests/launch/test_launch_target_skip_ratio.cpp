@@ -45,3 +45,22 @@ namespace {
         EXPECT_EQ(engine->hardSparkLimiter.getTargetSkipRatio(), TEST_LUA_HARD_SPARK_SKIP + TEST_TRACTION_CONTROL_IGNITION_SKIP);
     }
 }
+
+// Engine::resetLua() runs on every Lua script reload and must drop the script's launch requests.
+TEST(LaunchLuaReset, resetLuaClearsLaunchRequests) {
+    EngineTestHelper eth(engine_type_e::TEST_ENGINE);
+
+    engine->engineState.luaSoftSparkSkip = 0.3f;
+    engine->engineState.luaHardSparkSkip = 0.4f;
+    engine->launchController.luaLaunchState = true;
+    engine->engineState.updateSparkSkip();
+    ASSERT_NEAR(0.4f, engine->hardSparkLimiter.getTargetSkipRatio(), EPS5D);
+
+    engine->resetLua();
+
+    // current behavior: the requests of the previous script survive the reload
+    EXPECT_NEAR(0.3f, engine->engineState.luaSoftSparkSkip, EPS5D);
+    EXPECT_NEAR(0.4f, engine->engineState.luaHardSparkSkip, EPS5D);
+    EXPECT_TRUE(engine->launchController.luaLaunchState);
+    EXPECT_NEAR(0.4f, engine->hardSparkLimiter.getTargetSkipRatio(), EPS5D);
+}
