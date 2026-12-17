@@ -33,6 +33,11 @@ public:
 		float correctedAuxSpeed1Multiplier =
 				engineConfiguration->auxSpeed1Multiplier == 0 ? 1 : engineConfiguration->auxSpeed1Multiplier;
 		float result = value1.Value * correctedAuxSpeed1Multiplier / value2.Value;
+		// [tag:traction_invalid_slip] The ratio is undefined when the second speed is zero
+		// (standstill or a stopped wheel): report it invalid instead of NaN or infinity.
+		if (!std::isfinite(result)) {
+			return UnexpectedCode::Unknown;
+		}
 		return result;
 	}
 
