@@ -86,7 +86,8 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
   auto wheelSlip = Sensor::get(SensorType::WheelSlipRatio);
   if (wheelSlip.Valid) {
     engine->ignitionState.tractionAdvanceDrop = tcTimingDropTable.getValue(wheelSlip.Value, vehicleSpeed);
-    engine->engineState.tractionControlSparkSkip = tcSparkSkipTable.getValue(wheelSlip.Value, vehicleSpeed);
+    // the table is in percent, the spark limiters take a 0..1 ratio
+    engine->engineState.tractionControlSparkSkip = tcSparkSkipTable.getValue(wheelSlip.Value, vehicleSpeed) / 100.0f;
   } else {
     engine->ignitionState.tractionAdvanceDrop = 0;
     engine->engineState.tractionControlSparkSkip = 0;

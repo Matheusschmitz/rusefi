@@ -7,7 +7,8 @@
 #include "util/test_base.h"
 
 namespace {
-    constexpr float TEST_TRACTION_CONTROL_IGNITION_SKIP = 17.0f;
+    constexpr int8_t TEST_TRACTION_CONTROL_IGNITION_SKIP_PERCENT = 17;
+    constexpr float TEST_TRACTION_CONTROL_IGNITION_SKIP = 0.17f;
     constexpr float TEST_LUA_SOFT_SPARK_SKIP = 239.0f;
     constexpr float TEST_LUA_HARD_SPARK_SKIP = 174.0f;
 
@@ -21,7 +22,7 @@ namespace {
         std::fill_n(
             &engineConfiguration->tractionControlIgnitionSkip[0][0],
             TRACTION_CONTROL_ETB_DROP_SLIP_SIZE * TRACTION_CONTROL_ETB_DROP_SPEED_SIZE,
-            static_cast<int8_t>(TEST_TRACTION_CONTROL_IGNITION_SKIP)
+            TEST_TRACTION_CONTROL_IGNITION_SKIP_PERCENT
         );
         // [tag:traction_invalid_slip] traction tables apply only with a valid slip ratio
         Sensor::setMockValue(SensorType::WheelSlipRatio, 1.0f);
@@ -33,7 +34,7 @@ namespace {
         EXPECT_FALSE(engineConfiguration->useHardSkipInTraction);
 
         periodicFastCallback();
-        EXPECT_EQ(engine->softSparkLimiter.getTargetSkipRatio(), TEST_LUA_SOFT_SPARK_SKIP + TEST_TRACTION_CONTROL_IGNITION_SKIP);
+        EXPECT_NEAR(engine->softSparkLimiter.getTargetSkipRatio(), TEST_LUA_SOFT_SPARK_SKIP + TEST_TRACTION_CONTROL_IGNITION_SKIP, EPS4D);
         EXPECT_EQ(engine->hardSparkLimiter.getTargetSkipRatio(), TEST_LUA_HARD_SPARK_SKIP);
     }
 
@@ -42,7 +43,7 @@ namespace {
 
         periodicFastCallback();
         EXPECT_EQ(engine->softSparkLimiter.getTargetSkipRatio(), TEST_LUA_SOFT_SPARK_SKIP);
-        EXPECT_EQ(engine->hardSparkLimiter.getTargetSkipRatio(), TEST_LUA_HARD_SPARK_SKIP + TEST_TRACTION_CONTROL_IGNITION_SKIP);
+        EXPECT_NEAR(engine->hardSparkLimiter.getTargetSkipRatio(), TEST_LUA_HARD_SPARK_SKIP + TEST_TRACTION_CONTROL_IGNITION_SKIP, EPS4D);
     }
 }
 
