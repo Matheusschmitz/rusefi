@@ -93,7 +93,15 @@ SD files, power loss during a rewrite can leave incomplete contents.
 
 Each executer iteration first checks the `SdLogTrigger` module (`shouldLog()`):
 conditional logging closes the current file when trigger conditions stop being met,
-so each logging session lands in its own file. When logging is allowed, one of two
+so each logging session lands in its own file.
+
+`[tag:sd_log_drag]` With `sdLogDuringDragRun`, the drag race sequencer also holds
+the log: whenever `DragSequencer` is outside `NORMAL` (burnout, rolling, staged or
+run) and for `sdLogStopDelay` after it returns, `shouldLog()` is true and
+`sdLoggingState` reads `SD_LOG_DRAG`, even with conditional logging and its other
+conditions unmet. While held, `mlgLogger()` writes at `sdCardDragLogFrequency`
+(0 keeps `sdCardLogFrequency`) via `SdLogTrigger::getLogFrequency()`; at the
+default 50 Hz a launch event can only be placed within 20 ms. When logging is allowed, one of two
 loggers runs, chosen by `engineConfiguration->sdTriggerLog`:
 
 ### Regular .mlg log (`sdLoggerMlg` -> `MLG::writeSdLogLine`)

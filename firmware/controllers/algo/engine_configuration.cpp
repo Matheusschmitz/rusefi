@@ -400,6 +400,8 @@ static void setDefaultEngineConfiguration() {
   setDefaultCanSettings();
 
 	engineConfiguration->sdCardLogFrequency = 50;
+	// [tag:sd_log_drag] used only with sdLogDuringDragRun
+	engineConfiguration->sdCardDragLogFrequency = 100;
 
 	setDefaultGppwmParameters();
 	setDefaultBoostOpenLoopParameters();

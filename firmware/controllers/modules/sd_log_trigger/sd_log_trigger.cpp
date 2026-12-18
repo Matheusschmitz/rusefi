@@ -6,6 +6,9 @@
 
 #include "pch.h"
 #include "sd_log_trigger.h"
+#if EFI_LAUNCH_CONTROL
+#include "drag_sequencer.h"
+#endif
 
 // button debounce window
 #define SD_LOG_BUTTON_DEBOUNCE_MS 100
@@ -22,13 +25,54 @@ void SdLogTrigger::onConfigurationChange(engine_configuration_s const* /*previou
 	}
 }
 
+int SdLogTrigger::getLogFrequency() const {
+	int freq = engineConfiguration->sdCardLogFrequency;
+	if (m_dragLogging && engineConfiguration->sdCardDragLogFrequency != 0) {
+		freq = engineConfiguration->sdCardDragLogFrequency;
+	}
+	return clampI(1, freq, 250);
+}
+
+// [tag:sd_log_drag] returns true while the drag race sequencer holds the log
+bool SdLogTrigger::updateDragHold() {
+	bool active = false;
+#if EFI_LAUNCH_CONTROL
+	active = engineConfiguration->sdLogDuringDragRun
+		&& engine->module<DragSequencer>().unmock().getState() != drag_state_e::Normal;
+#endif
+	if (active) {
+		m_dragSeen = true;
+		m_dragEndTimer.reset();
+		return true;
+	}
+	if (m_dragSeen && !m_dragEndTimer.hasElapsedSec(engineConfiguration->sdLogStopDelay)) {
+		return true;
+	}
+	m_dragSeen = false;
+	return false;
+}
+
 void SdLogTrigger::onSlowCallback() {
 	// Conditional logging disabled -> always log (current/default behavior).
 	// Reset the conditional latch so that switching into conditional mode (or the
 	// boot-time default->tune transition) starts fresh instead of inheriting "on".
+	// also with unconditional logging: getLogFrequency() raises the rate during a run
+	m_dragLogging = updateDragHold();
+
 	if (!engineConfiguration->sdCardConditionalLogging) {
 		m_logging = false;
 		m_state = SD_LOG_UNCONDITIONAL;
+		return;
+	}
+
+	if (m_dragLogging) {
+		m_state = SD_LOG_DRAG;
+		// the RPM stop delay starts after the drag hold, not during it
+		m_stopTimer.reset();
+		// keep the toggle button edge tracking current
+		if (m_buttonInited && isBrainPinValid(engineConfiguration->sdLogTriggerPin)) {
+			m_lastButtonLevel = m_button.readPinEvent();
+		}
 		return;
 	}
 

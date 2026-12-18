@@ -282,6 +282,12 @@ did not anticipate, such as a track with less grip than the calibration run.
 Calibrate the passive table slightly early: it has to remove torque before the
 spin it prevents, not when the spin of a reference run was seen.
 
+## Run log
+
+With `sdLogDuringDragRun` the SD card logs from burnout to the end of the run,
+whatever the conditional logging settings, at `sdCardDragLogFrequency` (default
+100 Hz); see `[tag:sd_log_drag]` in `docs/AI/sd_card_logging.md`.
+
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and

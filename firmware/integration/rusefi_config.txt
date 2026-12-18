@@ -1266,6 +1266,9 @@ uint16_t sdLogMinMap;Also require MAP at/above this to start logging (0 = ignore
 uint8_t sdLogMinVss;Also require vehicle speed at/above this to start logging (0 = ignore);"kph", 1, 0, 0, 255, 0
 switch_input_pin_e sdLogTriggerPin;Optional toggle button to start/stop logging (press on, press off)
 pin_input_mode_e sdLogTriggerPinMode;
+! [tag:sd_log_drag] see sd_log_trigger.h
+bit sdLogDuringDragRun,"yes","no";Log while the drag race sequencer is outside NORMAL (burnout - rolling - staged - run) and for the stop delay after it - at the drag log rate. With conditional logging it starts the log whatever the other conditions.
+uint8_t sdCardDragLogFrequency;SD log rate during a drag run (Log during drag runs). Zero uses the normal log rate. A run needs 100 Hz or more: at 50 Hz events are placed only within 20 ms.;"hz", 1, 0, 0, 250, 0
 
 	uint32_t engineChartSize;;"count", 1, 0, 0, 300, 0
 

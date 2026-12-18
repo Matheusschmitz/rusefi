@@ -435,4 +435,5 @@ typedef enum __attribute__ ((__packed__)) {
 	SD_LOG_WAIT_RPM = 6,      // not logging: RPM below start threshold
 	SD_LOG_WAIT_COND = 7,     // not logging: TPS/MAP/VSS condition not met
 	SD_LOG_BUTTON_OFF = 8,    // not logging: trigger button toggled off
+	SD_LOG_DRAG = 9,          // logging, drag race sequencer outside NORMAL (sdLogDuringDragRun)
 } sd_log_state_e;

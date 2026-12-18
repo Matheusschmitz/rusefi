@@ -1411,7 +1411,8 @@ RUSEFI_STACK_ROOT_EXPLICIT(MMCmonThread, mmcThreadStackSize);
 
 /**
  * Write one MLG log line and pace the logger: sleeps so that lines are written at
- * engineConfiguration->sdCardLogFrequency Hz (clamped to 1..250), and syncs the file
+ * SdLogTrigger::getLogFrequency() Hz (sdCardLogFrequency, or sdCardDragLogFrequency during a
+ * drag run, clamped to 1..250), and syncs the file
  * to media every F_SYNC_FREQUENCY lines rather than after every write.
  *
  * @return number of bytes written, or negative if the buffer writer has failed
@@ -1446,12 +1447,8 @@ static int mlgLogger() {
 		writeCounter = 0;
 	}
 
-	auto freq = engineConfiguration->sdCardLogFrequency;
-	if (freq > 250) {
-		freq = 250;
-	} else if (freq < 1) {
-		freq = 1;
-	}
+	// [tag:sd_log_drag] a higher rate while the drag race sequencer holds the log
+	auto freq = engine->module<SdLogTrigger>()->getLogFrequency();
 
 	systime_t period = CH_CFG_ST_FREQUENCY / freq;
     sdLoggerPaceBefore = before;
