@@ -25,7 +25,8 @@ rm -f $IMAGE $IMAGE.gz
 dd if=/dev/zero of=$IMAGE bs=1024 count=$FS_SIZE
 
 # create a FAT filesystem inside, name it RUSEFI
-mkfs.fat -v -r 64 $IMAGE
+# 512-byte clusters: the small files (README, links) would each take 2 KB otherwise
+mkfs.fat -v -r 64 -s 1 $IMAGE
 # labels can be no longer than 11 characters
 fatlabel $IMAGE RUSEFI
 
