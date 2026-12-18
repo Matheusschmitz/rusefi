@@ -2,7 +2,7 @@
 ! [tag:engine_accel_tc] Explained in engine_accel_tc.h.
 #define ENGINE_ACCEL_GEAR_SIZE 6
 #define ENGINE_ACCEL_TIME_SIZE 8
-bit engineAccelTcEnabled,"enabled","disabled";Traction control by engine acceleration: limits how fast RPM rises. Works without wheel speed sensors. Reduces timing first and then cuts sparks.
+bit engineAccelTcEnabled,"enabled","disabled";Traction control by engine acceleration: limits how fast RPM rises. Works without wheel speed sensors. Reduces timing first and then cuts sparks. With a slipping torque converter it sees only the start of a spin - combine with passive or active traction control.
 bit engineAccelTcOutsideRun,"yes","no";Also act outside a drag run. Off: only during RUN of the drag sequencer.
 uint8_t engineAccelFilterHz;Low pass filter of the engine acceleration. Zero disables the filter.;"Hz", 1, 0, 0, 50, 0
 uint16_t autoscale engineAccelTcP;Reduction per 1000 rpm/s above the limit.;"%", 0.1, 0, 0, 1000, 1

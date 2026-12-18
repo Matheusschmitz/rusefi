@@ -36,6 +36,15 @@ timestamp.
 - **Lua** (`Lua`): `setDragLaunch()` requests a launch on the next fast
   callback. The request is one-shot.
 
+Prefer the input release when time-based functions matter (passive traction
+control, the time-since-launch tables and blends): its t = 0 is late by at most
+one fast callback period (5 ms). A speed threshold is crossed only after the car
+has moved: at about 1 g, 3 km/h takes roughly 90 ms and 5 km/h roughly 150 ms,
+plus the speed measurement delay, and that delay varies with grip. Every
+time-based table is shifted by that error; a passive table running 60 ms late
+lost about 15 ms of 60 ft in a launch simulation. Keep the speed crossing as the
+stuck-input fallback.
+
 Speed and Lua launches are accepted while Staged or up to 1 s
 (`STAGED_HOLDOFF_S`) after leaving Staged, because the driver releases the
 input before the car moves. `launchDetectAllowUnstaged` also accepts them
@@ -110,7 +119,15 @@ Log channels: `burnoutActive`, `burnoutInput`, `burnoutCutActive`,
   RPM falling `shiftRpmDropPercent` below its peak since the last shift. Shifts
   closer than `shiftMinIntervalMs` (also counted from launch) are ignored and the
   count stops at `totalGearsCount` (6 when unset). The count restarts at each
-  launch.
+  launch. The drop uses the cycle RPM, so set `shiftRpmDropPercent` between two
+  logged values: above the RPM drop when a spinning tyre hooks up again (often
+  10 to 15 %), which would otherwise count a false shift, and below the drop of
+  a real shift (often 25 to 35 %); around 20 % is a common start. Detection then
+  lags the start of the shift by about 60 ms with a sequential gearbox and
+  150 to 200 ms with an automatic, whose drop is slower; set
+  `engineAccelShiftBlanking` and the per-gear tables with that lag in mind. Set
+  `shiftMinIntervalMs` longer than the spin-and-hook phase after launch. A flat
+  shift input (`shiftCountFlatShift`) counts at the start of the shift.
 - **Lua**: `setDragGear(n)` (0..6, other values are 0), cleared on script reload.
 
 During Run, a source without a gear uses `dragGearFallback` and sets
@@ -170,6 +187,15 @@ rises, without wheel speed sensors. It is off unless `engineAccelTcEnabled`.
   the derivative). A drag gear change or an active flat shift starts
   `engineAccelShiftBlanking`, during which the reduction is reset
   (`engineAccelTcBlanking`).
+
+With a torque converter that is still slipping (launch and first gear of an
+automatic), engine speed is set by the converter more than by the wheels: the
+spin start shows as a rise in RPM, but a sustained spin at 100 % slip or more
+can leave the engine acceleration near normal. Engine acceleration control is
+then a first reaction only; it is effective with a locked driveline (manual
+gearbox with the clutch engaged, converter lockup, direct drive), where engine
+speed is wheel speed times the ratio. Combine it with passive or active
+traction control on converter cars.
 
 Setup: log a few good runs with P and I at 0, fill the limit table with the
 logged `engineAccel` plus a margin, then raise P until spin is controlled
