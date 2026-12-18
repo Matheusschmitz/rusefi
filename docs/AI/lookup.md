@@ -88,3 +88,9 @@ iterate all), mutability, naming universe, and flash layout.
   and the hand-written `getLiveData` specialization in `live_data.cpp` needs the same
   `#if`/`nullptr` treatment. Precedents: `lambda_monitor`, `vvl_controller_state`,
   `mc33810_state`, `injector_deadtime_autotune_state`.
+- **Only `constexpr:` entries reach the SD .mlg log** — `SdCardFieldsContent` emits
+  fields only for entries with `constexpr:`; an `engineModule:` entry is in the TS
+  output channels and the Lua lookup but missing from SD logs. A module that must be
+  logged on the SD card uses `constexpr: "engine->module<Foo>()"` with `isPtr: true`
+  (and the same `conditional_compilation:`), as the drag race modules do
+  (`[tag:sd_log_drag]`). Each logged field costs flash for its entry and label.

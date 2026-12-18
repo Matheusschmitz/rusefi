@@ -317,7 +317,9 @@ Usages:
     folder: controllers/modules/rolling_launch
     prepend: integration/rusefi_config_shared.txt
     output_name: rolling_launch
-    engineModule: RollingLaunchControl
+    # [tag:sd_log_drag] constexpr (not engineModule) puts these channels in the SD .mlg log too
+    constexpr: "engine->module<RollingLaunchControl>()"
+    isPtr: true
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
   - name: burnout_state
@@ -325,7 +327,8 @@ Usages:
     folder: controllers/modules/burnout
     prepend: integration/rusefi_config_shared.txt
     output_name: burnout
-    engineModule: BurnoutController
+    constexpr: "engine->module<BurnoutController>()"
+    isPtr: true
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
   - name: drag_sequencer_state
@@ -333,7 +336,8 @@ Usages:
     folder: controllers/modules/drag_sequencer
     prepend: integration/rusefi_config_shared.txt
     output_name: drag_sequencer
-    engineModule: DragSequencer
+    constexpr: "engine->module<DragSequencer>()"
+    isPtr: true
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
   - name: engine_accel_tc_state
@@ -341,7 +345,8 @@ Usages:
     folder: controllers/modules/engine_accel_tc
     prepend: integration/rusefi_config_shared.txt
     output_name: engine_accel_tc
-    engineModule: EngineAccelTractionControl
+    constexpr: "engine->module<EngineAccelTractionControl>()"
+    isPtr: true
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
   - name: passive_tc_state
@@ -349,7 +354,8 @@ Usages:
     folder: controllers/modules/passive_tc
     prepend: integration/rusefi_config_shared.txt
     output_name: passive_tc
-    engineModule: PassiveTractionControl
+    constexpr: "engine->module<PassiveTractionControl>()"
+    isPtr: true
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
   - name: active_tc_state
@@ -357,7 +363,8 @@ Usages:
     folder: controllers/modules/active_tc
     prepend: integration/rusefi_config_shared.txt
     output_name: active_tc
-    engineModule: ActiveTractionControl
+    constexpr: "engine->module<ActiveTractionControl>()"
+    isPtr: true
     conditional_compilation: "EFI_LAUNCH_CONTROL"
 
   - name: burst_knock_state
