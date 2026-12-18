@@ -134,11 +134,28 @@ Drag Gear dialog (menu next to Burnout).
 `[tag:engine_accel_tc]`, overview in `engine_accel_tc.h`) limits how fast RPM
 rises, without wheel speed sensors. It is off unless `engineAccelTcEnabled`.
 
-- **Derivative**: `engineAccel` is the RPM derivative at the fast callback rate,
-  low-pass filtered at `engineAccelFilterHz` (0 = raw). A sample above
+- **Measurement**: `engineAccel` comes from the crank teeth (`onEnginePhase`,
+  trigger context), not from the RPM sensor: `SensorType::Rpm` changes once per
+  720 degrees, so its derivative at the fast callback rate is a staircase whose
+  steps exceed any plausibility limit and whose zeros read as no acceleration.
+  The time of the first tooth at or after every firing boundary
+  (720 / `cylindersCount` degrees) is recorded; at each boundary the speed over
+  the last window is compared with the window before it. Windows hold whole
+  firings and start on the same tooth, so firing ripple and tooth geometry
+  cancel. Even fire engines with an even cylinder count use 360 degrees; any
+  non-zero `timing_offset_cylinder` or an odd cylinder count uses 720 degrees,
+  because their pattern repeats only every cycle and a 360 degree window would
+  read the difference between the two halves as acceleration (tens of
+  thousands of rpm/s on a V-twin). A 360 degree window shorter than
+  `engineAccelMinWindowMs` also switches to 720 degrees to reduce noise at high
+  RPM. `engineAccelWindow` logs the window in use. The cost is latency: about
+  one window (12 ms for 360 degrees at 5000 RPM).
+- **Filtering and faults**: the fast callback low-pass filters the latest
+  sample at `engineAccelFilterHz` (0 = raw). A sample above
   `engineAccelMaxPhysical` (0 = no check) is discarded
   (`engineAccelDiscardCount`); ten consecutive discards latch
-  `engineAccelNoiseFault` until the engine stops.
+  `engineAccelNoiseFault` until the engine stops. No sample for 100 ms (or
+  invalid RPM) resets the measurement and releases the reduction.
 - **Limit**: `engineAccelLimitTable`, by drag gear (`dragGearFallback` when the
   gear is unknown) and time since launch (`engineAccelLimit`).
 - **Reduction** (`engineAccelTcReduction`, 0..200 %): `engineAccelTcP` times the

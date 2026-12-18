@@ -43,7 +43,12 @@ protected:
 		engineConfiguration->runEndOnBrake = false;
 		engineConfiguration->dragGearSource = drag_gear_source_e::Lua;
 
+		engineConfiguration->cylindersCount = 4;
+		for (int i = 0; i < MAX_CYLINDER_COUNT; i++) {
+			engineConfiguration->timing_offset_cylinder[i] = 0;
+		}
 		engineConfiguration->engineAccelTcEnabled = true;
+		engineConfiguration->engineAccelMinWindowMs = 0;
 		engineConfiguration->engineAccelTcOutsideRun = false;
 		engineConfiguration->engineAccelFilterHz = 0;
 		engineConfiguration->engineAccelTcP = 20;
@@ -76,8 +81,41 @@ protected:
 		return engine->module<EngineAccelTractionControl>().unmock();
 	}
 
-	void step() {
+	// one fast callback period of a 60-2 crank wheel: onEnginePhase on every decoded tooth,
+	// tooth edges timed exactly in ticks
+	void spin() {
+		const efitick_t endNt = getTimeNowNt() + US2NT(STEP_MS * 1000);
+		if (m_toothNt == 0) {
+			m_toothNt = getTimeNowNt();
+		}
+		while (true) {
+			const double periodNt = US2NT(1) * 1e6 / m_rpm;
+			if (m_toothNt + periodNt > endNt) {
+				break;
+			}
+			m_toothNt += periodNt;
+			m_rpm += m_accel * periodNt / US2NT(1) / 1e6;
+			m_phase += 6;
+			if (m_phase >= 720) {
+				m_phase -= 720;
+			}
+			efitick_t edgeNt = static_cast<efitick_t>(m_toothNt);
+			if (std::fmod(m_phase, 180.0f) == 0) {
+				// firing boundary tooth: +-, -+ every second boundary so consecutive windows differ
+				edgeNt += US2NT(m_jitterOnceUs + m_jitterUs * (((m_jitterCount++ / 2) % 2) ? 1 : -1));
+				m_jitteredTeeth += m_jitterOnceUs != 0 ? 1 : 0;
+				m_jitterOnceUs = 0;
+			}
+			const int toothInRev = static_cast<int>(std::fmod(m_phase, 360.0f) / 6 + 0.5f);
+			if (toothInRev < 58) {
+				tc().onEnginePhase(m_rpm, edgeNt, m_phase, m_phase + 6);
+			}
+		}
 		advanceTimeUs(STEP_MS * 1000);
+	}
+
+	void step() {
+		spin();
 		Sensor::setMockValue(SensorType::Rpm, m_rpm);
 		engine->launchController.update();
 		drag().update(getTimeNowNt());
@@ -86,8 +124,8 @@ protected:
 
 	// RPM rising at rpmPerSecond for the given time
 	void ramp(float rpmPerSecond, int ms) {
+		m_accel = rpmPerSecond;
 		for (int i = 0; i < ms / STEP_MS; i++) {
-			m_rpm += rpmPerSecond * STEP_MS / 1000.0f;
 			step();
 		}
 	}
@@ -103,12 +141,21 @@ protected:
 	}
 
 	float m_rpm = 3000;
+	float m_accel = 0;
+	float m_phase = 0;
+	double m_toothNt = 0;
+	// moves the edge of the firing boundary teeth early and late
+	int m_jitterUs = 0;
+	int m_jitterCount = 0;
+	// moves the next firing boundary tooth once
+	int m_jitterOnceUs = 0;
+	int m_jitteredTeeth = 0;
 	EngineTestHelper eth{engine_type_e::TEST_ENGINE};
 };
 
 TEST_F(EngineAccelTcTest, onlyDuringRunByDefault) {
 	ramp(10000, 50);
-	EXPECT_NEAR(10000, tc().engineAccel, 1);
+	EXPECT_NEAR(10000, tc().engineAccel, 50);
 	EXPECT_FALSE(tc().engineAccelTcArmed);
 	EXPECT_EQ(0, tc().getTimingRetard());
 
@@ -169,8 +216,9 @@ TEST_F(EngineAccelTcTest, integralGrowsAndDecays) {
 	engineConfiguration->engineAccelTcI = 100;
 	startRun();
 	// 1000 rpm/s above for 0.5 s: 100 %/s -> 50 %
+	// the estimate settles after about two 360 degree windows
 	ramp(6000, 500);
-	EXPECT_NEAR(50, tc().engineAccelTcReduction, 2);
+	EXPECT_NEAR(50, tc().engineAccelTcReduction, 4);
 	// 1000 rpm/s below for 0.25 s: back to about 25 %
 	ramp(4000, 250);
 	EXPECT_NEAR(25, tc().engineAccelTcReduction, 2);
@@ -228,23 +276,29 @@ TEST_F(EngineAccelTcTest, shiftBlanking) {
 	EXPECT_FALSE(tc().engineAccelTcBlanking);
 }
 
-TEST_F(EngineAccelTcTest, noisyRpmLatchesAFault) {
+TEST_F(EngineAccelTcTest, noisyTeethLatchAFault) {
+	// at 3000 rpm a 360 degree window is 20 ms: 100 us moves a window speed by 0.5 % or 15 rpm
+	engineConfiguration->engineAccelMaxPhysical = 3000;
 	startRun();
-	ramp(4000, 20);
-	// a single jump is discarded
-	m_rpm += 1000;
-	step();
-	EXPECT_EQ(1, tc().engineAccelDiscardCount);
+	ramp(0, 60);
+	// one late firing boundary tooth, still before the next tooth: the sample using it as the
+	// middle of the two windows reads about 4200 rpm/s and is discarded, no fault
+	m_jitterOnceUs = 250;
+	int maxDiscard = 0;
+	for (int i = 0; i < 20; i++) {
+		step();
+		maxDiscard = std::max<int>(maxDiscard, tc().engineAccelDiscardCount);
+	}
+	ASSERT_EQ(1, m_jitteredTeeth);
+	EXPECT_EQ(1, maxDiscard);
 	EXPECT_FALSE(tc().engineAccelNoiseFault);
-	ramp(4000, 10);
 	EXPECT_EQ(0, tc().engineAccelDiscardCount);
 
-	// ten in a row latch the fault
-	for (int i = 0; i < 10; i++) {
-		m_rpm += (i % 2 == 0) ? 1000 : -1000;
-		step();
-	}
+	// a noisy signal, about +-5000 rpm/s: ten discarded samples in a row latch the fault
+	m_jitterUs = 150;
+	ramp(0, 200);
 	EXPECT_TRUE(tc().engineAccelNoiseFault);
+	m_jitterUs = 0;
 	ramp(12500, 50);
 	EXPECT_FALSE(tc().engineAccelTcArmed);
 	EXPECT_EQ(0, tc().getTimingRetard());
@@ -293,43 +347,97 @@ TEST_F(EngineAccelTcTest, tyreSpinWithRealisticRpmSignals) {
 	engineConfiguration->engineAccelFilterHz = 25;
 	startRun();
 
-	float rpm = 5000;
+	double rpm = 5000;
 	float phase = 0;
-	float cycleStartUs = 0;
-	float nowUs = 0;
-	float nextStepUs = STEP_MS * 1000;
-	const float accel = 12000;
+	const efitick_t startNt = getTimeNowNt();
+	double toothNt = startNt;
+	efitick_t cycleStartNt = startNt;
+	efitick_t nextStepNt = startNt + US2NT(STEP_MS * 1000);
+	const double accel = 12000;
+	float minSeen = 1e6;
 	float maxSeen = 0;
-	while (nowUs < 300000) {
+	while (toothNt < startNt + US2NT(300000)) {
 		// one tooth: 6 degrees
-		const float dtUs = 1e6f / rpm;
-		nowUs += dtUs;
-		rpm += accel * dtUs / 1e6f;
-		advanceTimeUs(dtUs);
+		const double periodNt = US2NT(1) * 1e6 / rpm;
+		toothNt += periodNt;
+		rpm += accel * periodNt / US2NT(1) / 1e6;
+		while (getTimeNowNt() < static_cast<efitick_t>(toothNt)) {
+			advanceTimeUs(1);
+		}
 		phase += 6;
 		if (phase >= 720) {
 			phase -= 720;
-			Sensor::setMockValue(SensorType::Rpm, 120e6f / (nowUs - cycleStartUs));
-			cycleStartUs = nowUs;
+			Sensor::setMockValue(SensorType::Rpm, 120e6f / NT2US(static_cast<efitick_t>(toothNt) - cycleStartNt));
+			cycleStartNt = static_cast<efitick_t>(toothNt);
 		}
 		const int toothInRev = static_cast<int>(std::fmod(phase, 360.0f) / 6 + 0.5f);
 		if (toothInRev < 58) {
-			tc().onEnginePhase(rpm, getTimeNowNt(), phase, phase + 6);
+			tc().onEnginePhase(rpm, static_cast<efitick_t>(toothNt), phase, phase + 6);
 		}
-		if (nowUs >= nextStepUs) {
-			nextStepUs += STEP_MS * 1000;
+		if (getTimeNowNt() >= nextStepNt) {
+			nextStepNt += US2NT(STEP_MS * 1000);
 			engine->launchController.update();
 			drag().update(getTimeNowNt());
 			tc().update(getTimeNowNt());
-			if (nowUs > 100000) {
-				maxSeen = std::max(maxSeen, std::abs(tc().engineAccel));
+			if (getTimeNowNt() > startNt + US2NT(100000)) {
+				minSeen = std::min(minSeen, tc().engineAccel);
+				maxSeen = std::max(maxSeen, tc().engineAccel);
 			}
 		}
 	}
 	EXPECT_TRUE(tc().engineAccelTcArmed);
-	// current behavior: the staircase cycle RPM gives 5 ms derivative steps above
-	// engineAccelMaxPhysical, they are discarded, and the zeros in between read as no acceleration
-	EXPECT_LT(maxSeen, 1000);
+	// measured from the crank teeth over 360 degree windows, not from the staircase cycle RPM
+	EXPECT_EQ(360, tc().engineAccelWindow);
+	EXPECT_NEAR(12000, minSeen, 300);
+	EXPECT_NEAR(12000, maxSeen, 300);
+	EXPECT_EQ(0, tc().engineAccelDiscardCount);
+	EXPECT_TRUE(tc().engineAccelTcActive);
+}
+
+// [tag:engine_accel_tc] 360 degrees only for even fire engines with an even cylinder count
+TEST_F(EngineAccelTcTest, windowFollowsTheFiringPattern) {
+	engineConfiguration->engineAccelTcOutsideRun = true;
+	ramp(8000, 100);
+	EXPECT_EQ(360, tc().engineAccelWindow);
+	EXPECT_NEAR(8000, tc().engineAccel, 50);
+
+	// odd fire: the cycle repeats only every 720 degrees
+	engineConfiguration->timing_offset_cylinder[1] = 30;
+	ramp(8000, 150);
+	EXPECT_EQ(720, tc().engineAccelWindow);
+	EXPECT_NEAR(8000, tc().engineAccel, 50);
+	engineConfiguration->timing_offset_cylinder[1] = 0;
+
+	// odd cylinder count
+	engineConfiguration->cylindersCount = 3;
+	ramp(8000, 150);
+	EXPECT_EQ(720, tc().engineAccelWindow);
+	EXPECT_NEAR(8000, tc().engineAccel, 50);
+	engineConfiguration->cylindersCount = 4;
+
+	// a 360 degree window shorter than engineAccelMinWindowMs: about 13 ms at 4600 rpm
+	engineConfiguration->engineAccelMinWindowMs = 15;
+	ramp(8000, 100);
+	EXPECT_EQ(720, tc().engineAccelWindow);
+	EXPECT_NEAR(8000, tc().engineAccel, 50);
+	// now about 7800 rpm, 360 degrees take 7.7 ms
+	engineConfiguration->engineAccelMinWindowMs = 5;
+	ramp(8000, 100);
+	EXPECT_EQ(360, tc().engineAccelWindow);
+}
+
+// no firing sample for 100 ms: the measurement restarts
+TEST_F(EngineAccelTcTest, staleSamplesReset) {
+	engineConfiguration->engineAccelTcOutsideRun = true;
+	ramp(8000, 100);
+	ASSERT_NEAR(8000, tc().engineAccel, 50);
+	for (int i = 0; i < 25; i++) {
+		// the RPM sensor stays valid but no tooth arrives
+		advanceTimeUs(STEP_MS * 1000);
+		tc().update(getTimeNowNt());
+	}
+	EXPECT_EQ(0, tc().engineAccel);
+	EXPECT_EQ(0, tc().engineAccelWindow);
 	EXPECT_FALSE(tc().engineAccelTcActive);
 }
 

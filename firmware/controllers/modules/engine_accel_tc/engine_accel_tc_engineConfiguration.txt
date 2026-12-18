@@ -4,13 +4,14 @@
 #define ENGINE_ACCEL_TIME_SIZE 8
 bit engineAccelTcEnabled,"enabled","disabled";Traction control by engine acceleration: limits how fast RPM rises. Works without wheel speed sensors. Reduces timing first and then cuts sparks.
 bit engineAccelTcOutsideRun,"yes","no";Also act outside a drag run. Off: only during RUN of the drag sequencer.
-uint8_t engineAccelFilterHz;Low pass filter of the RPM derivative. Zero disables the filter.;"Hz", 1, 0, 0, 50, 0
+uint8_t engineAccelFilterHz;Low pass filter of the engine acceleration. Zero disables the filter.;"Hz", 1, 0, 0, 50, 0
 uint16_t autoscale engineAccelTcP;Reduction per 1000 rpm/s above the limit.;"%", 0.1, 0, 0, 1000, 1
 uint16_t autoscale engineAccelTcI;Reduction added per second for each 1000 rpm/s above the limit. It decays below the limit.;"%", 0.1, 0, 0, 1000, 1
 uint8_t engineAccelTcMaxRetard;Timing removed at 100 % reduction. From 0 to 100 % the reduction retards timing.;"deg", 1, 0, 0, 40, 0
 uint8_t engineAccelTcMaxCut;Spark cut at 200 % reduction. From 100 to 200 % the reduction cuts sparks.;"%", 1, 0, 0, 100, 0
 uint16_t engineAccelShiftBlanking;No reduction for this time after a gear change and while a flat shift is active.;"ms", 1, 0, 0, 2000, 0
-uint16_t engineAccelMaxPhysical;A derivative sample above this is noise and is discarded. Ten in a row disable the function until the engine stops. Zero disables the check.;"rpm/s", 1, 0, 0, 60000, 0
+uint8_t engineAccelMinWindowMs;Even fire engines measure over 360 degrees. Below this window time they measure over 720 degrees. Odd fire engines and odd cylinder counts always use 720 degrees.;"ms", 1, 0, 0, 50, 0
+uint16_t engineAccelMaxPhysical;An acceleration sample above this is noise and is discarded. Ten in a row disable the function until the engine stops. Zero disables the check.;"rpm/s", 1, 0, 0, 60000, 0
 uint8_t[ENGINE_ACCEL_GEAR_SIZE] engineAccelGearBins;;"gear", 1, 0, 0, 10, 0
 uint16_t[ENGINE_ACCEL_TIME_SIZE] autoscale engineAccelTimeBins;;"s", 0.01, 0, 0, 600, 2
 uint16_t[ENGINE_ACCEL_GEAR_SIZE x ENGINE_ACCEL_TIME_SIZE] engineAccelLimitTable;Engine acceleration limit by drag gear and time since launch.;"rpm/s", 1, 0, 0, 60000, 0

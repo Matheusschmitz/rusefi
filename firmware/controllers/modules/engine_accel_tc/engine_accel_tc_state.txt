@@ -12,5 +12,6 @@ struct_no_prefix engine_accel_tc_state_s
 	float engineAccelTcRetard;Accel TC: timing retard;"deg", 1, 0, 0, 60, 1
 	float engineAccelTcCut;Accel TC: spark cut;"%", 1, 0, 0, 100, 1
 	uint8_t engineAccelDiscardCount;Accel TC: discarded samples
+	uint16_t engineAccelWindow;Accel TC: window;"deg", 1, 0, 0, 720, 0
 
 end_struct
