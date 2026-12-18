@@ -62,8 +62,11 @@ private:
 
 	// trigger context state
 	static constexpr int SAMPLE_COUNT = 2 * MAX_CYLINDER_COUNT + 1;
+	// 8 bytes: the low 32 bits of the tick are enough for the differences, a window is far
+	// shorter than the 32 bit wrap. This buffer is the largest part of the module state, and
+	// on F4 the module lives in CCM, see [tag:drag_ccm_budget].
 	struct BoundarySample {
-		efitick_t nt;
+		uint32_t nt;
 		float angle;
 	};
 	BoundarySample m_samples[SAMPLE_COUNT];

@@ -306,6 +306,18 @@ With `sdLogDuringDragRun` the SD card logs from burnout to the end of the run,
 whatever the conditional logging settings, at `sdCardDragLogFrequency` (default
 100 Hz); see `[tag:sd_log_drag]` in `docs/AI/sd_card_logging.md`.
 
+## Memory budget
+
+[tag:drag_ccm_budget] On STM32F4 the settings container (`persistentState`) and `Engine`
+(which holds every drag module) are placed in the 64 KB CCM by default (`CCM_OPTIONAL`,
+`PERSISTENT_LOCATION`). Static data that does not fit makes the link fail at `.heap_ccm`.
+Whatever static data leaves free in CCM and main SRAM becomes the Lua heap
+(`luaHeapInit()`), so every byte the drag modules take is a byte less for Lua scripts. Keep
+the drag state and settings small:
+
+- `EngineAccelTractionControl::BoundarySample` stores the low 32 bits of the tick (8 bytes a
+  sample); it is the largest part of the module state.
+
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and

@@ -116,7 +116,7 @@ void EngineAccelTractionControl::onEnginePhase(float /*rpm*/, efitick_t edgeTime
 	m_lastBoundary = boundary;
 
 	m_sampleHead = (m_sampleHead + 1) % SAMPLE_COUNT;
-	m_samples[m_sampleHead] = { edgeTimestamp, m_angle };
+	m_samples[m_sampleHead] = { static_cast<uint32_t>(edgeTimestamp), m_angle };
 	if (m_sampleCount < SAMPLE_COUNT) {
 		m_sampleCount++;
 	}
@@ -127,7 +127,7 @@ void EngineAccelTractionControl::onEnginePhase(float /*rpm*/, efitick_t edgeTime
 	// firings per window
 	int n = isEvenFire() ? cylinders / 2 : cylinders;
 	if (n == static_cast<int>(cylinders) / 2 && m_sampleCount > static_cast<size_t>(n)) {
-		const float windowMs = NT2USF(edgeTimestamp - at(n).nt) / 1000.0f;
+		const float windowMs = NT2USF(static_cast<int32_t>(static_cast<uint32_t>(edgeTimestamp) - at(n).nt)) / 1000.0f;
 		if (windowMs < cfg->engineAccelMinWindowMs) {
 			n = cylinders;
 		}
@@ -138,8 +138,8 @@ void EngineAccelTractionControl::onEnginePhase(float /*rpm*/, efitick_t edgeTime
 	const auto& s2 = at(0);
 	const auto& s1 = at(n);
 	const auto& s0 = at(2 * n);
-	const float t01 = NT2USF(s1.nt - s0.nt) / 1e6f;
-	const float t12 = NT2USF(s2.nt - s1.nt) / 1e6f;
+	const float t01 = NT2USF(static_cast<int32_t>(s1.nt - s0.nt)) / 1e6f;
+	const float t12 = NT2USF(static_cast<int32_t>(s2.nt - s1.nt)) / 1e6f;
 	if (t01 <= 0 || t12 <= 0) {
 		return;
 	}

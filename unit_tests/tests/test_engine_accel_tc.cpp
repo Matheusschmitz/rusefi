@@ -165,6 +165,23 @@ TEST_F(EngineAccelTcTest, onlyDuringRunByDefault) {
 	EXPECT_NEAR(10, tc().getTimingRetard(), 0.01);
 }
 
+// [tag:drag_ccm_budget] The boundary samples keep only the low 32 bits of the tick. A window
+// spanning the 32 bit wrap must still measure the right acceleration.
+TEST_F(EngineAccelTcTest, measuresAcrossTheTickWrap) {
+	const efitick_t wrapNt = efitick_t(1) << 32;
+	// 100 ms before the wrap
+	advanceTimeUs(NT2US(wrapNt - getTimeNowNt()) - 100000);
+	m_toothNt = 0;
+	ramp(10000, 50);
+	ASSERT_LT(getTimeNowNt(), wrapNt);
+	EXPECT_NEAR(10000, tc().engineAccel, 50);
+	// across the wrap and after it
+	ramp(10000, 100);
+	ASSERT_GT(getTimeNowNt(), wrapNt);
+	EXPECT_NEAR(10000, tc().engineAccel, 50);
+	EXPECT_FALSE(tc().engineAccelNoiseFault);
+}
+
 TEST_F(EngineAccelTcTest, retardFirstThenCut) {
 	startRun();
 	// below the limit: nothing
