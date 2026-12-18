@@ -46,6 +46,14 @@
 #define EFI_LAUNCH_CONTROL TRUE
 #endif
 
+/* [tag:drag_ccm_budget] Drag race modules (needs EFI_LAUNCH_CONTROL). CAVEAT: it also gates .ini
+ * menus and gauges, so a board must NOT flip it here or via board.mk DDEFS - declare
+ * `#define EFI_DRAG_RACE FALSE` in the board's prepend.txt instead.
+*/
+#ifndef EFI_DRAG_RACE
+#define EFI_DRAG_RACE TRUE
+#endif
+
 /* Long Term Fuel Trims */
 /* [tag:disable_engine_module] CAVEAT: EFI_LTFT_CONTROL gates TS page TS_PAGE_LTFT_TRIMS
  * so a board must NOT flip it here or via board.mk DDEFS - declare `#define EFI_LTFT_CONTROL FALSE` in the

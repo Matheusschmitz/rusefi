@@ -7,7 +7,7 @@
 #include "pch.h"
 #include "burnout.h"
 
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 
 void BurnoutController::setDefaultConfiguration() {
 	engineConfiguration->burnoutEnabled = false;
@@ -126,4 +126,4 @@ float BurnoutController::getFuelCoefficient() const {
 	return 1 + engineConfiguration->burnoutFuelAdderPercent / 100.0f;
 }
 
-#endif // EFI_LAUNCH_CONTROL
+#endif // EFI_LAUNCH_CONTROL && EFI_DRAG_RACE

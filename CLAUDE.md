@@ -53,6 +53,13 @@ backwards` from an address above `0x10010000` means static data exceeds the
 features. `PERSISTENT_LOCATION=` places the settings container in main SRAM;
 the Lua configuration page stays in CCM and Lua can allocate from both heaps.
 
+Static data left free in CCM and main SRAM becomes the Lua heap (`luaHeapInit()`), so
+growth in `persistentState` or `Engine` shrinks the memory available to Lua scripts even
+when the board still links. Fields of `engine_configuration_s` cost their size twice: a
+copy lives in main SRAM (`activeConfiguration`). Put new tables and curves in
+`persistent_config_s` (a `*_tables.txt` include, read as `config->`), as the drag race
+modules do (`[tag:drag_ccm_budget]`).
+
 F4 can overflow both SRAM and CCM in the same build. The linker stops at the
 first backwards heap assignment, so fixing main SRAM can expose a second CCM
 failure. After linking, inspect `__heap_base__`/`__heap_end__` and

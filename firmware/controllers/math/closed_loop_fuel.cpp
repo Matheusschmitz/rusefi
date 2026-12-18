@@ -118,10 +118,12 @@ stft_state_e ShortTermFuelTrim::getLearningState(SensorType sensor) {
 	if (engine->launchController.isLaunchOrPreLaunchCondition()) {
 		return stftDisabledLaunch;
 	}
+#if EFI_DRAG_RACE
 	// [tag:burnout_mode] cut sparks and the fuel adder make lambda feedback meaningless
 	if (engine->module<BurnoutController>().unmock().isActive()) {
 		return stftDisabledBurnout;
 	}
+#endif // EFI_DRAG_RACE
 #endif // EFI_LAUNCH_CONTROL
 
 	// Pause correction if DFCO was active recently

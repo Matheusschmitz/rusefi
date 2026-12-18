@@ -327,6 +327,16 @@ the drag state and settings small:
 - Module members are grouped by size to avoid alignment padding; intervals that are refreshed
   every update (passive and active TC `m_prevNt`) keep only the low 32 bits of the tick.
 
+`EFI_DRAG_RACE` (default `TRUE`, needs `EFI_LAUNCH_CONTROL`) compiles the five drag modules
+(burnout, sequencer, engine accel, passive and active TC) and their call sites in or out. It
+also guards the Drag Race menu entries, the drag dialogs, indicators and gauge categories
+(`@@if_EFI_DRAG_RACE`), so a board without the RAM declares `#define EFI_DRAG_RACE FALSE` in
+its `prepend.txt`; `firmware/Makefile` (`INI_GUARD_FLAGS`) lifts it into DDEFS so the firmware
+and the .ini agree. The settings stay in the configuration (same layout on every board);
+launch control, rolling launch, flat shift, the launch cut modes and launch boost remain.
+The Lua functions `setBurnoutTrigger`, `setDragGear`, `setTractionKnob` and `setDragLaunch`
+are not registered without it.
+
 ## Tests
 
 `unit_tests/tests/test_drag_sequencer.cpp` covers staging, release with and

@@ -367,9 +367,11 @@ void Engine::resetLua() {
 	// or keeps it armed if the hardware switch is still pressed.
 	module<RollingLaunchControl>().unmock().luaRollingLaunchState = false;
 	launchController.luaLaunchState = false;
+#if EFI_DRAG_RACE
 	module<BurnoutController>().unmock().luaBurnoutRequest = false;
 	module<DragSequencer>().unmock().luaDragGear = 0;
 	module<ActiveTractionControl>().unmock().resetLua();
+#endif // EFI_DRAG_RACE
 	engineState.luaSoftSparkSkip = 0;
 	// the spark limiters pick these up on the next ignition advance update
 	engineState.luaHardSparkSkip = 0;

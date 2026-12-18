@@ -36,11 +36,13 @@ void EngineState::updateSparkSkip() {
 	requests.launch = engine->launchController.getSparkSkipRatio();
 	requests.shiftTorqueReduction = engine->shiftTorqueReductionController.getSparkSkipRatio();
 	requests.rollingLaunch = engine->module<RollingLaunchControl>().unmock().getSparkSkipRatio();
+#if EFI_DRAG_RACE
 	requests.burnout = engine->module<BurnoutController>().unmock().getSparkSkipRatio();
 	requests.gearLimit = engine->module<DragSequencer>().unmock().getGearSparkSkipRatio();
 	requests.engineAccel = engine->module<EngineAccelTractionControl>().unmock().getSparkSkipRatio();
 	requests.passiveTraction = engine->module<PassiveTractionControl>().unmock().getSparkSkipRatio();
 	requests.activeTraction = engine->module<ActiveTractionControl>().unmock().getSparkSkipRatio();
+#endif // EFI_DRAG_RACE
 	engine->torqueReductionArbiter.updateSparkCut(requests);
 #endif // EFI_LAUNCH_CONTROL
 }
@@ -121,11 +123,13 @@ void EngineState::periodicFastCallback() {
 	// onFastCallback modules they ran after this function and every request - the launch
 	// tick included - lagged 5 ms. Order: burnout and the sequencer first, the traction
 	// controls read the sequencer state. Test: DragTorqueOrderTest.
+#if EFI_DRAG_RACE
 	engine->module<BurnoutController>().unmock().update(nowNt);
 	engine->module<DragSequencer>().unmock().update(nowNt);
 	engine->module<EngineAccelTractionControl>().unmock().update(nowNt);
 	engine->module<PassiveTractionControl>().unmock().update(nowNt);
 	engine->module<ActiveTractionControl>().unmock().update(nowNt);
+#endif // EFI_DRAG_RACE
 #endif //EFI_LAUNCH_CONTROL
 
 	float l_ignitionLoad = getIgnitionLoad();

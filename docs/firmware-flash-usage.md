@@ -182,6 +182,10 @@ unstaged; reverting them can make stale generated content appear current.
   `prepend.txt`, so generated INI pages and firmware agree. Follow the
   `[tag:disable_engine_module]` instructions in
   [engine_module.h](../firmware/controllers/core/engine_module.h).
+- `EFI_DRAG_RACE` removes the drag race modules and their menus; declare it
+  `FALSE` in the board's `prepend.txt` (see `[tag:drag_ccm_budget]` in
+  `docs/AI/drag_race.md`). On F4 it frees CCM and main SRAM that otherwise
+  shrink the Lua heap.
 - Hiding a menu with `ts_show_*` or turning a feature off in the tune normally
   does not remove its compiled code. Regenerate through `make`; do not edit
   generated INI/C++ files by hand.

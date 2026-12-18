@@ -7,7 +7,7 @@
 #include "pch.h"
 #include "drag_sequencer.h"
 
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 
 // Vehicle speed and Lua launches are still attributed to STAGED this long after the launch input
 // was released: the driver releases the input first and the car moves a moment later.
@@ -327,4 +327,4 @@ float DragSequencer::getGearBoostTargetAdder() const {
 	return index >= 0 ? config->dragGearBoostTargetAdder[index] : 0;
 }
 
-#endif // EFI_LAUNCH_CONTROL
+#endif // EFI_LAUNCH_CONTROL && EFI_DRAG_RACE

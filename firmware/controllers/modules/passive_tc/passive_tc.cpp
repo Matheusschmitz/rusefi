@@ -7,7 +7,7 @@
 #include "pch.h"
 #include "passive_tc.h"
 
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 
 static constexpr float MAX_REDUCTION = 200;
 
@@ -119,4 +119,4 @@ float PassiveTractionControl::getTimingAdder() const {
 	return passiveTcTiming;
 }
 
-#endif // EFI_LAUNCH_CONTROL
+#endif // EFI_LAUNCH_CONTROL && EFI_DRAG_RACE

@@ -2672,6 +2672,11 @@ end_struct
 #define ts_show_vvt_output_pin true
 #define ts_show_vvl_control true
 #define ts_show_rolling_launch true
+! [tag:drag_ccm_budget] Drag race modules (burnout, sequencer, drag gear, engine accel, passive
+! and active TC). Also the .ini condition of their menus, dialogs and gauges. A board without
+! the RAM declares #define EFI_DRAG_RACE FALSE in its prepend.txt, never in board.mk or
+! efifeatures.h: firmware/Makefile lifts it from there into DDEFS so firmware and .ini agree.
+#define EFI_DRAG_RACE TRUE
 #define ts_show_burst_knock true
 #define ts_show_engine_state_machine true
 #define ts_show_wot_enrichment true

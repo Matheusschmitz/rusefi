@@ -7,7 +7,7 @@
 #include "pch.h"
 #include "active_tc.h"
 
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 
 static constexpr float MAX_REDUCTION = 200;
 
@@ -131,4 +131,4 @@ float ActiveTractionControl::getTimingRetard() const {
 	return activeTcRetard;
 }
 
-#endif // EFI_LAUNCH_CONTROL
+#endif // EFI_LAUNCH_CONTROL && EFI_DRAG_RACE

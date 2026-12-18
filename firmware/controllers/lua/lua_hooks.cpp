@@ -729,6 +729,7 @@ extern int luaCommandCounters[LUA_BUTTON_COUNT];
   	engine->launchController.luaLaunchState = value;
 		return 0;
 	});
+#if EFI_DRAG_RACE
 	lua_register(lState, "setBurnoutTrigger", [](lua_State* l) {
 		// level: held until cleared; used when burnoutActivationMode is Lua
 		engine->module<BurnoutController>().unmock().luaBurnoutRequest = lua_toboolean(l, 1);
@@ -750,6 +751,7 @@ extern int luaCommandCounters[LUA_BUTTON_COUNT];
 		engine->module<DragSequencer>()->requestLuaLaunch();
 		return 0;
 	});
+#endif // EFI_DRAG_RACE
 #endif // EFI_LAUNCH_CONTROL
 #if EFI_ANTILAG_SYSTEM
 	lua_register(lState, "setRollingIdleTrigger", [](lua_State* l) {

@@ -129,8 +129,11 @@ void LongTermFuelTrim::learn(ClosedLoopFuelResult clResult, float rpm, float fue
 #if EFI_LAUNCH_CONTROL
 	// Pause learning during two-step launch activities: STFT output is frozen while lambda
 	// feedback is meaningless, so integrating it here would bake stale correction into trims
-	if (engine->launchController.isLaunchOrPreLaunchCondition()
-		|| engine->module<BurnoutController>().unmock().isActive()) {
+	bool burnout = false;
+#if EFI_DRAG_RACE
+	burnout = engine->module<BurnoutController>().unmock().isActive();
+#endif // EFI_DRAG_RACE
+	if (engine->launchController.isLaunchOrPreLaunchCondition() || burnout) {
 		ltftLearning = false;
 		return;
 	}

@@ -36,7 +36,7 @@ int SdLogTrigger::getLogFrequency() const {
 // [tag:sd_log_drag] returns true while the drag race sequencer holds the log
 bool SdLogTrigger::updateDragHold() {
 	bool active = false;
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 	active = engineConfiguration->sdLogDuringDragRun
 		&& engine->module<DragSequencer>().unmock().getState() != drag_state_e::Normal;
 #endif

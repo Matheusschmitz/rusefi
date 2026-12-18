@@ -206,6 +206,7 @@ public:
 #if EFI_LAUNCH_CONTROL
         NitrousController,
         RollingLaunchControl,
+#if EFI_DRAG_RACE
         // before DragSequencer, which shows BURNOUT from it
         BurnoutController,
         DragSequencer,
@@ -215,6 +216,7 @@ public:
         PassiveTractionControl,
         // after DragSequencer, whose state and gear it reads
         ActiveTractionControl,
+#endif // EFI_DRAG_RACE
 #endif // EFI_LAUNCH_CONTROL
 #if EFI_LTFT_CONTROL
         LongTermFuelTrim,

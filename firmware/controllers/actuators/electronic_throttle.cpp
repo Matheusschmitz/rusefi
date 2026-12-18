@@ -350,12 +350,12 @@ expected<percent_t> EtbController::getSetpointEtb() {
   // [tag:traction_invalid_slip] no throttle drop without valid slip data, see ignition_state.cpp
   auto wheelSlip = Sensor::get(SensorType::WheelSlipRatio);
   tcEtbDrop = wheelSlip.Valid ? tcEtbDropTable.getValue(wheelSlip.Value, vehicleSpeed) : 0;
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
   if (engine->module<BurnoutController>().unmock().isActive()) {
     // [tag:burnout_mode] traction control is suspended during burnout
     tcEtbDrop = 0;
   }
-#endif // EFI_LAUNCH_CONTROL
+#endif // EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 
 	// Apply any adjustment that this throttle alone needs
 	// Clamped to +-10 to prevent anything too wild

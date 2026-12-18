@@ -89,12 +89,12 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
   // ratio is undriven / driven, and cut power with no slip information at all.
   auto wheelSlip = Sensor::get(SensorType::WheelSlipRatio);
   bool tractionSuspended = false;
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
   // [tag:burnout_mode] the driven wheels are meant to spin during burnout
   tractionSuspended = engine->module<BurnoutController>().unmock().isActive();
   // [tag:active_tc] the closed loop controller replaces the open loop timing and skip tables
   tractionSuspended = tractionSuspended || engineConfiguration->activeTcEnabled;
-#endif // EFI_LAUNCH_CONTROL
+#endif // EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
   if (wheelSlip.Valid && !tractionSuspended) {
     engine->ignitionState.tractionAdvanceDrop = tcTimingDropTable.getValue(wheelSlip.Value, vehicleSpeed);
     // the table is in percent, the spark limiters take a 0..1 ratio
@@ -108,6 +108,7 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
   advanceAngle += engine->ignitionState.tractionAdvanceDrop;
 #if EFI_LAUNCH_CONTROL
   engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::Traction, -engine->ignitionState.tractionAdvanceDrop);
+#if EFI_DRAG_RACE
   {
     // [tag:drag_gear] per-gear timing adder, 0 without a drag gear
     const float gearTiming = engine->module<DragSequencer>().unmock().getGearTimingAdder();
@@ -126,6 +127,7 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
     advanceAngle += std::max(passiveTiming, 0.0f);
     advanceAngle -= std::max({ accelRetard, activeRetard, -std::min(passiveTiming, 0.0f) });
   }
+#endif // EFI_DRAG_RACE
 #endif // EFI_LAUNCH_CONTROL
 
 #if EFI_ANTILAG_SYSTEM
@@ -184,11 +186,13 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
 #endif
 
 #if EFI_LAUNCH_CONTROL
+#if EFI_DRAG_RACE
 	if (engineConfiguration->burnoutTimingEnabled && engine->module<BurnoutController>().unmock().isActive()) {
 		// [tag:burnout_mode] absolute burnout timing wins over launch and flat shift timing
 		engine->torqueReductionArbiter.reportTimingOverride(TorqueReductionOwner::Burnout);
 		return engineConfiguration->burnoutTiming;
 	}
+#endif // EFI_DRAG_RACE
 	if (engineConfiguration->launchControlEnabled && engineConfiguration->enableLaunchRetard) {
 		const float launchAngle = engineConfiguration->launchTimingRetard;
 		if (engine->launchController.isPreLaunchCondition) {

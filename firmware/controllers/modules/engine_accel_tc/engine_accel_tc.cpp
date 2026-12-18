@@ -7,7 +7,7 @@
 #include "pch.h"
 #include "engine_accel_tc.h"
 
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 
 static constexpr uint8_t NOISE_FAULT_SAMPLES = 10;
 static constexpr float MAX_REDUCTION = 200;
@@ -304,4 +304,4 @@ float EngineAccelTractionControl::getTimingRetard() const {
 	return engineAccelTcRetard;
 }
 
-#endif // EFI_LAUNCH_CONTROL
+#endif // EFI_LAUNCH_CONTROL && EFI_DRAG_RACE

@@ -370,7 +370,7 @@ const rolling_launch_state_s* getLiveData(size_t) {
 
 template<>
 const burnout_state_s* getLiveData(size_t) {
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 	return &engine->module<BurnoutController>().unmock();
 #else
 	return nullptr;
@@ -379,7 +379,7 @@ const burnout_state_s* getLiveData(size_t) {
 
 template<>
 const drag_sequencer_state_s* getLiveData(size_t) {
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 	return &engine->module<DragSequencer>().unmock();
 #else
 	return nullptr;
@@ -388,7 +388,7 @@ const drag_sequencer_state_s* getLiveData(size_t) {
 
 template<>
 const engine_accel_tc_state_s* getLiveData(size_t) {
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 	return &engine->module<EngineAccelTractionControl>().unmock();
 #else
 	return nullptr;
@@ -397,7 +397,7 @@ const engine_accel_tc_state_s* getLiveData(size_t) {
 
 template<>
 const passive_tc_state_s* getLiveData(size_t) {
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 	return &engine->module<PassiveTractionControl>().unmock();
 #else
 	return nullptr;
@@ -406,7 +406,7 @@ const passive_tc_state_s* getLiveData(size_t) {
 
 template<>
 const active_tc_state_s* getLiveData(size_t) {
-#if EFI_LAUNCH_CONTROL
+#if EFI_LAUNCH_CONTROL && EFI_DRAG_RACE
 	return &engine->module<ActiveTractionControl>().unmock();
 #else
 	return nullptr;

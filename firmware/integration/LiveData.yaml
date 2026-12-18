@@ -329,7 +329,7 @@ Usages:
     output_name: burnout
     constexpr: "engine->module<BurnoutController>()"
     isPtr: true
-    conditional_compilation: "EFI_LAUNCH_CONTROL"
+    conditional_compilation: "EFI_LAUNCH_CONTROL && EFI_DRAG_RACE"
 
   - name: drag_sequencer_state
     java: DragSequencer.java
@@ -338,7 +338,7 @@ Usages:
     output_name: drag_sequencer
     constexpr: "engine->module<DragSequencer>()"
     isPtr: true
-    conditional_compilation: "EFI_LAUNCH_CONTROL"
+    conditional_compilation: "EFI_LAUNCH_CONTROL && EFI_DRAG_RACE"
 
   - name: engine_accel_tc_state
     java: EngineAccelTc.java
@@ -347,7 +347,7 @@ Usages:
     output_name: engine_accel_tc
     constexpr: "engine->module<EngineAccelTractionControl>()"
     isPtr: true
-    conditional_compilation: "EFI_LAUNCH_CONTROL"
+    conditional_compilation: "EFI_LAUNCH_CONTROL && EFI_DRAG_RACE"
 
   - name: passive_tc_state
     java: PassiveTc.java
@@ -356,7 +356,7 @@ Usages:
     output_name: passive_tc
     constexpr: "engine->module<PassiveTractionControl>()"
     isPtr: true
-    conditional_compilation: "EFI_LAUNCH_CONTROL"
+    conditional_compilation: "EFI_LAUNCH_CONTROL && EFI_DRAG_RACE"
 
   - name: active_tc_state
     java: ActiveTc.java
@@ -365,7 +365,7 @@ Usages:
     output_name: active_tc
     constexpr: "engine->module<ActiveTractionControl>()"
     isPtr: true
-    conditional_compilation: "EFI_LAUNCH_CONTROL"
+    conditional_compilation: "EFI_LAUNCH_CONTROL && EFI_DRAG_RACE"
 
   - name: burst_knock_state
     java: BurstKnock.java
