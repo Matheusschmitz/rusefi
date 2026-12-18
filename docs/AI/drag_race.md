@@ -233,7 +233,7 @@ unconfirmed launch (`launchUnconfirmed`) still acts.
   with the other traction retards (below).
 
 Boost and throttle by time since launch use the existing blends with the "Time
-since launch" axis. The default curves are 15000 rpm, so selecting a curve
+since launch" axis. The default curves are 25000 rpm, so selecting a curve
 source reduces nothing until the curve is filled from a good run. Settings:
 Passive Traction Control (by time), next to the other traction control entries.
 
@@ -321,6 +321,9 @@ the drag state and settings small:
   `*_tables.txt` includes and are read as `config->`. Fields of `engine_configuration_s` have
   a second copy in main SRAM (`activeConfiguration`, used to detect hardware changes), so a
   table there costs its size twice.
+- Drag time axes are bytes of 0.05 s (up to 12.75 s; later times hold the last column), the
+  engine acceleration limit is a byte of 100 rpm/s and the passive RPM targets are bytes of
+  100 rpm on 8 points.
 
 ## Tests
 

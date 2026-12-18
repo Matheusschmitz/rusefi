@@ -24,12 +24,11 @@ void PassiveTractionControl::setDefaultConfiguration() {
 	}
 	static const float timeBins[PASSIVE_TC_TIME_SIZE] = { 0, 0.25, 0.5, 1, 1.5, 2, 3, 5 };
 	copyArray(config->passiveTcTimeBins, timeBins);
-	for (int i = 0; i < PASSIVE_TC_CURVE_SIZE; i++) {
-		config->passiveTcCurveTime[i] = i * 0.25f;
-		// placeholders above any engine: no reduction until filled from a good run
-		config->passiveTcCurveRpm[i] = 15000;
-		config->passiveTcCurveShaft[i] = 15000;
-	}
+	static const float curveTime[PASSIVE_TC_CURVE_SIZE] = { 0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3 };
+	copyArray(config->passiveTcCurveTime, curveTime);
+	// placeholders above any engine: no reduction until filled from a good run
+	setArrayValues(config->passiveTcCurveRpm, 25000);
+	setArrayValues(config->passiveTcCurveShaft, 25000);
 }
 
 void PassiveTractionControl::onEngineStop() {

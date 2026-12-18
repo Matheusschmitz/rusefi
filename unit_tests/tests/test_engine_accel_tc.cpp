@@ -258,13 +258,13 @@ TEST_F(EngineAccelTcTest, limitByGearAndTime) {
 
 TEST_F(EngineAccelTcTest, unknownGearUsesTheFallback) {
 	engineConfiguration->dragGearFallback = 3;
-	config->engineAccelLimitTable[2][0] = 1234;
-	config->engineAccelLimitTable[2][1] = 1234;
+	config->engineAccelLimitTable[2][0] = 1200;
+	config->engineAccelLimitTable[2][1] = 1200;
 	engineConfiguration->dragGearSource = drag_gear_source_e::Detected;
 	Sensor::setMockValue(SensorType::DetectedGear, 0);
 	startRun();
 	EXPECT_EQ(3, drag().getDragGear());
-	EXPECT_NEAR(1234, tc().engineAccelLimit, 0.01);
+	EXPECT_NEAR(1200, tc().engineAccelLimit, 0.01);
 }
 
 TEST_F(EngineAccelTcTest, shiftBlanking) {

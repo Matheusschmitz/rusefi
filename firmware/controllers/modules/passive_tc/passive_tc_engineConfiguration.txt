@@ -2,7 +2,7 @@
 ! [tag:passive_tc] Explained in passive_tc.h.
 #define PASSIVE_TC_GEAR_SIZE 6
 #define PASSIVE_TC_TIME_SIZE 8
-#define PASSIVE_TC_CURVE_SIZE 16
+#define PASSIVE_TC_CURVE_SIZE 8
 #define passive_tc_source_e_enum "Tables only", "Engine RPM", "Output shaft", "Both"
 custom passive_tc_source_e 1 bits, U08, @OFFSET@, [0:1], @@passive_tc_source_e_enum@@
 bit passiveTcEnabled,"enabled","disabled";Passive traction control: timing and spark cut by time since launch and drag gear - plus an optional RPM target curve with a band. Acts only during the drag RUN.
