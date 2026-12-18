@@ -285,4 +285,52 @@ TEST_F(EngineAccelTcTest, suspendedDuringBurnout) {
 	burnout.luaBurnoutRequest = false;
 }
 
+// [tag:engine_accel_tc] A launch as the ECU sees it: a 60-2 crank wheel calls onEnginePhase on
+// every decoded tooth and the cycle RPM sensor changes once per 720 degrees. The tyre breaks
+// away at 12000 rpm/s.
+TEST_F(EngineAccelTcTest, tyreSpinWithRealisticRpmSignals) {
+	engineConfiguration->cylindersCount = 4;
+	engineConfiguration->engineAccelFilterHz = 25;
+	startRun();
+
+	float rpm = 5000;
+	float phase = 0;
+	float cycleStartUs = 0;
+	float nowUs = 0;
+	float nextStepUs = STEP_MS * 1000;
+	const float accel = 12000;
+	float maxSeen = 0;
+	while (nowUs < 300000) {
+		// one tooth: 6 degrees
+		const float dtUs = 1e6f / rpm;
+		nowUs += dtUs;
+		rpm += accel * dtUs / 1e6f;
+		advanceTimeUs(dtUs);
+		phase += 6;
+		if (phase >= 720) {
+			phase -= 720;
+			Sensor::setMockValue(SensorType::Rpm, 120e6f / (nowUs - cycleStartUs));
+			cycleStartUs = nowUs;
+		}
+		const int toothInRev = static_cast<int>(std::fmod(phase, 360.0f) / 6 + 0.5f);
+		if (toothInRev < 58) {
+			tc().onEnginePhase(rpm, getTimeNowNt(), phase, phase + 6);
+		}
+		if (nowUs >= nextStepUs) {
+			nextStepUs += STEP_MS * 1000;
+			engine->launchController.update();
+			drag().update(getTimeNowNt());
+			tc().update(getTimeNowNt());
+			if (nowUs > 100000) {
+				maxSeen = std::max(maxSeen, std::abs(tc().engineAccel));
+			}
+		}
+	}
+	EXPECT_TRUE(tc().engineAccelTcArmed);
+	// current behavior: the staircase cycle RPM gives 5 ms derivative steps above
+	// engineAccelMaxPhysical, they are discarded, and the zeros in between read as no acceleration
+	EXPECT_LT(maxSeen, 1000);
+	EXPECT_FALSE(tc().engineAccelTcActive);
+}
+
 } // namespace
