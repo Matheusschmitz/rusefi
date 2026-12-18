@@ -45,9 +45,9 @@ class DragSequencer : public drag_sequencer_state_s, public EngineModule {
 public:
 	using interface_t = DragSequencer;
 
-	void onFastCallback() override;
 	void onEngineStop() override;
 
+	// called by EngineState::periodicFastCallback before the ignition calculation, see [tag:drag_tc_order]
 	void update(efitick_t nowNt);
 
 	// Lua: request a launch now (launch detect source Lua)

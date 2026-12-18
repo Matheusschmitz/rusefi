@@ -21,10 +21,6 @@ void BurnoutController::setDefaultConfiguration() {
 	engineConfiguration->burnoutMaxTime = 10;
 }
 
-void BurnoutController::onFastCallback() {
-	update(getTimeNowNt());
-}
-
 void BurnoutController::onEngineStop() {
 	exit(false);
 	burnoutNeedsRelease = false;

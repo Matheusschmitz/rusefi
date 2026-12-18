@@ -114,6 +114,18 @@ void EngineState::periodicFastCallback() {
 #if EFI_LAUNCH_CONTROL
 	engine->launchController.update();
 	engine->shiftTorqueReductionController.update();
+	// [tag:drag_tc_order] The drag modules request timing and spark cut, read below by
+	// updateAdvanceCorrections() through the torque reduction arbiter. They update here,
+	// after the launch controller whose input the sequencer reads and before the ignition
+	// calculation, so a request reaches the spark of the same 200 Hz tick. As ordinary
+	// onFastCallback modules they ran after this function and every request - the launch
+	// tick included - lagged 5 ms. Order: burnout and the sequencer first, the traction
+	// controls read the sequencer state. Test: DragTorqueOrderTest.
+	engine->module<BurnoutController>().unmock().update(nowNt);
+	engine->module<DragSequencer>().unmock().update(nowNt);
+	engine->module<EngineAccelTractionControl>().unmock().update(nowNt);
+	engine->module<PassiveTractionControl>().unmock().update(nowNt);
+	engine->module<ActiveTractionControl>().unmock().update(nowNt);
 #endif //EFI_LAUNCH_CONTROL
 
 	float l_ignitionLoad = getIgnitionLoad();

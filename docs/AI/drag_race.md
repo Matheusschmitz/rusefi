@@ -19,7 +19,11 @@ configuration field is zero-safe, so older tunes keep it off.
 
 The module runs in the fast callback after `LaunchControlBase::update()`, so
 t = 0 has fast-callback resolution (about 5 ms), not an input-interrupt
-timestamp.
+timestamp. `[tag:drag_tc_order]` Burnout, the sequencer and the three traction
+controls are updated by `EngineState::periodicFastCallback()` itself, between the
+launch controller and the ignition calculation, not through `onFastCallback()`:
+their timing and spark cut requests reach the spark of the same tick
+(`DragTorqueOrderTest`).
 
 ## Launch detection
 

@@ -28,9 +28,9 @@ public:
 	using interface_t = ActiveTractionControl;
 
 	void setDefaultConfiguration() override;
-	void onFastCallback() override;
 	void onEngineStop() override;
 
+	// called by EngineState::periodicFastCallback before the ignition calculation, see [tag:drag_tc_order]
 	void update(efitick_t nowNt);
 
 	// 0..100 % of the target, from Lua

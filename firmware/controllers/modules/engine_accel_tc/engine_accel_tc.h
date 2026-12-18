@@ -42,11 +42,11 @@ public:
 	using interface_t = EngineAccelTractionControl;
 
 	void setDefaultConfiguration() override;
-	void onFastCallback() override;
 	void onEngineStop() override;
 	// trigger context: records the firing boundary samples and computes the acceleration
 	void onEnginePhase(float rpm, efitick_t edgeTimestamp, angle_t currentPhase, angle_t nextPhase) override;
 
+	// called by EngineState::periodicFastCallback before the ignition calculation, see [tag:drag_tc_order]
 	void update(efitick_t nowNt);
 
 	// spark limiter request, 0..1

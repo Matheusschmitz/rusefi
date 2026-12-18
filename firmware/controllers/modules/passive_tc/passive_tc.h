@@ -30,9 +30,9 @@ public:
 	using interface_t = PassiveTractionControl;
 
 	void setDefaultConfiguration() override;
-	void onFastCallback() override;
 	void onEngineStop() override;
 
+	// called by EngineState::periodicFastCallback before the ignition calculation, see [tag:drag_tc_order]
 	void update(efitick_t nowNt);
 
 	// spark limiter request, 0..1

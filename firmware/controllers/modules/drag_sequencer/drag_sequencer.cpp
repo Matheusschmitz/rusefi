@@ -17,10 +17,6 @@ void DragSequencer::requestLuaLaunch() {
 	luaLaunchRequest = true;
 }
 
-void DragSequencer::onFastCallback() {
-	update(getTimeNowNt());
-}
-
 void DragSequencer::onEngineStop() {
 	// a stall ends the run and the staging; the run counter is kept
 	enterNormal();

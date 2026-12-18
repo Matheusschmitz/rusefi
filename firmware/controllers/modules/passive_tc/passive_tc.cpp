@@ -32,10 +32,6 @@ void PassiveTractionControl::setDefaultConfiguration() {
 	}
 }
 
-void PassiveTractionControl::onFastCallback() {
-	update(getTimeNowNt());
-}
-
 void PassiveTractionControl::onEngineStop() {
 	reset();
 }

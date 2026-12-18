@@ -58,9 +58,8 @@ protected:
 };
 
 // The launch tick: the sequencer enters RUN and the passive tables ask for 6 degrees
-// less timing and a 30 % spark cut. The ignition calculation of that same tick does
-// not see the requests yet.
-TEST_F(DragTorqueOrderTest, launchTickTimingWaitsOneTick) {
+// less timing and a 30 % spark cut. The ignition calculation of that same tick uses them.
+TEST_F(DragTorqueOrderTest, launchTickAppliesTimingAndCut) {
 	engine->launchController.luaLaunchState = true;
 	tick();
 	tick();
@@ -70,9 +69,8 @@ TEST_F(DragTorqueOrderTest, launchTickTimingWaitsOneTick) {
 	tick();
 	ASSERT_EQ(drag_state_e::Run, state());
 	EXPECT_NEAR(-6, engine->module<PassiveTractionControl>().unmock().getTimingAdder(), 1e-3);
-	// current behavior: the launch tick has no passive retard and no passive cut
-	EXPECT_EQ((uint8_t)TorqueReductionOwner::None, timingOwner());
-	EXPECT_EQ((uint8_t)TorqueReductionOwner::None, cutOwner());
+	EXPECT_EQ((uint8_t)TorqueReductionOwner::PassiveTraction, timingOwner());
+	EXPECT_EQ((uint8_t)TorqueReductionOwner::PassiveTraction, cutOwner());
 
 	tick();
 	EXPECT_EQ((uint8_t)TorqueReductionOwner::PassiveTraction, timingOwner());

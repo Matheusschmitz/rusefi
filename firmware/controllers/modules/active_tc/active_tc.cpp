@@ -33,10 +33,6 @@ void ActiveTractionControl::setDefaultConfiguration() {
 	}
 }
 
-void ActiveTractionControl::onFastCallback() {
-	update(getTimeNowNt());
-}
-
 void ActiveTractionControl::onEngineStop() {
 	reset();
 }

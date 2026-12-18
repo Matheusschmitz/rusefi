@@ -61,7 +61,7 @@ than concurrently driving callback-owned state from the command thread.
 
 ### periodicFastCallback (200 Hz)
 
-`Engine::periodicFastCallback()` (`engine.cpp`) -> `EngineState::periodicFastCallback()` (`engine2.cpp`) is the fuel/ignition math pipeline: dwell, IAT/CLT/baro corrections, DFCO, rev limit, tCharge, injection mass + duration (incl. stage 2 split), STFT/LTFT application, ignition advance + knock/limp retard, per-cylinder trims and timing, multispark - then `onFastCallback()` on every `EngineModule` (IdleController, BoostController, VvtController, AlternatorController, KnockController, WallFuelController, HpfpController, MapAveragingModule, LimpManager, TachometerModule, ...).
+`Engine::periodicFastCallback()` (`engine.cpp`) -> `EngineState::periodicFastCallback()` (`engine2.cpp`) is the fuel/ignition math pipeline: dwell, IAT/CLT/baro corrections, DFCO, rev limit, tCharge, injection mass + duration (incl. stage 2 split), STFT/LTFT application, ignition advance + knock/limp retard, per-cylinder trims and timing, multispark - then `onFastCallback()` on every `EngineModule` (IdleController, BoostController, VvtController, AlternatorController, KnockController, WallFuelController, HpfpController, MapAveragingModule, LimpManager, TachometerModule, ...). The drag modules that request timing or spark cut (burnout, drag sequencer, the three drag traction controls) are the exception: `EngineState::periodicFastCallback()` updates them before the ignition calculation, so their requests are not a tick late (`[tag:drag_tc_order]`, `docs/AI/drag_race.md`).
 
 It is also invoked outside the 200 Hz timer:
 - from `mainTriggerCallback` when trigger config changed (recompute before scheduling);

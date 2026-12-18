@@ -40,10 +40,6 @@ void EngineAccelTractionControl::setDefaultConfiguration() {
 	}
 }
 
-void EngineAccelTractionControl::onFastCallback() {
-	update(getTimeNowNt());
-}
-
 void EngineAccelTractionControl::onEngineStop() {
 	resetDerivative();
 	resetReduction();
