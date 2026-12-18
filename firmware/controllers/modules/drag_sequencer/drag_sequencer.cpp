@@ -299,7 +299,7 @@ void DragSequencer::updateGear(efitick_t nowNt) {
 	dragGear = gear;
 
 	const int index = gearIndex();
-	const uint16_t limit = index >= 0 ? engineConfiguration->dragGearRpmLimit[index] : 0;
+	const uint16_t limit = index >= 0 ? config->dragGearRpmLimit[index] : 0;
 	if (limit == 0) {
 		gearRpmLimitActive = false;
 	} else if (rpm >= limit) {
@@ -319,12 +319,12 @@ float DragSequencer::getGearSparkSkipRatio() const {
 
 float DragSequencer::getGearTimingAdder() const {
 	const int index = gearIndex();
-	return index >= 0 ? engineConfiguration->dragGearTimingAdder[index] : 0;
+	return index >= 0 ? config->dragGearTimingAdder[index] : 0;
 }
 
 float DragSequencer::getGearBoostTargetAdder() const {
 	const int index = gearIndex();
-	return index >= 0 ? engineConfiguration->dragGearBoostTargetAdder[index] : 0;
+	return index >= 0 ? config->dragGearBoostTargetAdder[index] : 0;
 }
 
 #endif // EFI_LAUNCH_CONTROL

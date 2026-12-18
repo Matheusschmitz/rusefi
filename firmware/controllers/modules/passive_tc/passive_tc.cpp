@@ -20,15 +20,15 @@ void PassiveTractionControl::setDefaultConfiguration() {
 	engineConfiguration->passiveTcMaxCut = 50;
 	engineConfiguration->passiveTcRecoveryRate = 200;
 	for (int i = 0; i < PASSIVE_TC_GEAR_SIZE; i++) {
-		engineConfiguration->passiveTcGearBins[i] = i + 1;
+		config->passiveTcGearBins[i] = i + 1;
 	}
 	static const float timeBins[PASSIVE_TC_TIME_SIZE] = { 0, 0.25, 0.5, 1, 1.5, 2, 3, 5 };
-	copyArray(engineConfiguration->passiveTcTimeBins, timeBins);
+	copyArray(config->passiveTcTimeBins, timeBins);
 	for (int i = 0; i < PASSIVE_TC_CURVE_SIZE; i++) {
-		engineConfiguration->passiveTcCurveTime[i] = i * 0.25f;
+		config->passiveTcCurveTime[i] = i * 0.25f;
 		// placeholders above any engine: no reduction until filled from a good run
-		engineConfiguration->passiveTcCurveRpm[i] = 15000;
-		engineConfiguration->passiveTcCurveShaft[i] = 15000;
+		config->passiveTcCurveRpm[i] = 15000;
+		config->passiveTcCurveShaft[i] = 15000;
 	}
 }
 
@@ -58,11 +58,11 @@ float PassiveTractionControl::curveExcess(float t) {
 
 	float excess = 0;
 	if (useRpm) {
-		passiveTcRpmTarget = interpolate2d(t, cfg->passiveTcCurveTime, cfg->passiveTcCurveRpm);
+		passiveTcRpmTarget = interpolate2d(t, config->passiveTcCurveTime, config->passiveTcCurveRpm);
 		excess = std::max(excess, Sensor::getOrZero(SensorType::Rpm) - passiveTcRpmTarget - cfg->passiveTcBand);
 	}
 	if (useShaft) {
-		passiveTcShaftTarget = interpolate2d(t, cfg->passiveTcCurveTime, cfg->passiveTcCurveShaft);
+		passiveTcShaftTarget = interpolate2d(t, config->passiveTcCurveTime, config->passiveTcCurveShaft);
 		const auto shaft = Sensor::get(SensorType::OutputShaftSpeed);
 		passiveTcShaftInvalid = !shaft.Valid;
 		if (shaft.Valid) {
@@ -87,10 +87,10 @@ void PassiveTractionControl::update(efitick_t nowNt) {
 	const uint8_t dragGear = drag.getDragGear();
 	const float gear = dragGear >= 1 ? dragGear : clampF(1, cfg->dragGearFallback, 6);
 
-	passiveTcTableTiming = interpolate3d(cfg->passiveTcTimingTable,
-		cfg->passiveTcGearBins, gear, cfg->passiveTcTimeBins, t);
-	passiveTcTableCut = clampF(0, interpolate3d(cfg->passiveTcCutTable,
-		cfg->passiveTcGearBins, gear, cfg->passiveTcTimeBins, t), 100);
+	passiveTcTableTiming = interpolate3d(config->passiveTcTimingTable,
+		config->passiveTcGearBins, gear, config->passiveTcTimeBins, t);
+	passiveTcTableCut = clampF(0, interpolate3d(config->passiveTcCutTable,
+		config->passiveTcGearBins, gear, config->passiveTcTimeBins, t), 100);
 
 	passiveTcExcess = curveExcess(t);
 	const float target = clampF(0, cfg->passiveTcP * passiveTcExcess / 100, MAX_REDUCTION);

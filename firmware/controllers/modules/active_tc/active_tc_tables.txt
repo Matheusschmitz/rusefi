@@ -1,0 +1,5 @@
+! Active traction control slip target table. Arrays live in persistent_config_s, not engine_configuration_s: engine_configuration_s
+! has a second copy in SRAM (activeConfiguration), see [tag:drag_ccm_budget]. Reached as config->.
+uint8_t[ACTIVE_TC_GEAR_SIZE] activeTcGearBins;;"gear", 1, 0, 0, 10, 0
+uint8_t[ACTIVE_TC_SPEED_SIZE] activeTcSpeedBins;;"kph", 1, 0, 0, 255, 0
+uint8_t[ACTIVE_TC_GEAR_SIZE x ACTIVE_TC_SPEED_SIZE] autoscale activeTcTargetTable;Slip target by drag gear and vehicle speed.;"%", 0.5, 0, 0, 100, 1

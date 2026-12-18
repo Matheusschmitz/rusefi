@@ -1,0 +1,5 @@
+! Engine acceleration traction control limit table. Arrays live in persistent_config_s, not engine_configuration_s: engine_configuration_s
+! has a second copy in SRAM (activeConfiguration), see [tag:drag_ccm_budget]. Reached as config->.
+uint8_t[ENGINE_ACCEL_GEAR_SIZE] engineAccelGearBins;;"gear", 1, 0, 0, 10, 0
+uint16_t[ENGINE_ACCEL_TIME_SIZE] autoscale engineAccelTimeBins;;"s", 0.01, 0, 0, 600, 2
+uint16_t[ENGINE_ACCEL_GEAR_SIZE x ENGINE_ACCEL_TIME_SIZE] engineAccelLimitTable;Engine acceleration limit by drag gear and time since launch.;"rpm/s", 1, 0, 0, 60000, 0

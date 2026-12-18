@@ -258,8 +258,8 @@ float LaunchControlBase::calculateSparkSkipRatio(const float rpm) {
 	if (isLaunchCondition) {
 		if (mode == launch_cut_mode_e::Proportional) {
 			const float aboveLaunch = rpm - launchRpm;
-			return interpolate2d(aboveLaunch, engineConfiguration->launchCutCurveBins,
-				engineConfiguration->launchCutCurve) / 100.0f;
+			return interpolate2d(aboveLaunch, config->launchCutCurveBins,
+				config->launchCutCurve) / 100.0f;
 		}
 		return 1;
 	}
@@ -288,7 +288,7 @@ const char* getLaunchCutModeError() {
 		return "Launch Cut Mode: Full Cut Above must not be zero - using Full cut";
 	}
 	if (mode == launch_cut_mode_e::Proportional) {
-		const auto& bins = engineConfiguration->launchCutCurveBins;
+		const auto& bins = config->launchCutCurveBins;
 		for (size_t i = 1; i < efi::size(bins); i++) {
 			if (bins[i] <= bins[i - 1]) {
 				return "Launch Cut Curve: RPM above launch must increase - using Full cut";

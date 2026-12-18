@@ -13,6 +13,4 @@ uint8_t launchCutPatternKeep;Pattern: sparks fired after each cut group.;"sparks
 uint16_t launchCutFullAbove;Proportional and Random hysteresis: every spark is cut when RPM exceeds Launch RPM plus this value. Safety ceiling - must not be zero.;"rpm", 1, 0, 0, 3000, 0
 uint16_t launchCutHysteresisMin;Random hysteresis: smallest RPM drop below Launch RPM before sparks return.;"rpm", 1, 0, 0, 2000, 0
 uint16_t launchCutHysteresisMax;Random hysteresis: largest RPM drop below Launch RPM before sparks return. Equal to the minimum gives a fixed hysteresis.;"rpm", 1, 0, 0, 2000, 0
-uint16_t[6] launchCutCurveBins;Proportional: RPM above Launch RPM - must increase.;"rpm", 1, 0, 0, 3000, 0
-uint8_t[6] launchCutCurve;Proportional: share of sparks cut.;"%", 1, 0, 0, 100, 0
 uint8_t autoscale launchTimingJitter;Each spark during launch gets a random timing offset within plus or minus this value on top of the launch timing - for an irregular exhaust sound. Zero disables.;"deg", 0.1, 0, 0, 20, 1

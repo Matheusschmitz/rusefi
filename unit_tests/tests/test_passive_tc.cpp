@@ -35,8 +35,8 @@ protected:
 		engineConfiguration->passiveTcMaxCut = 50;
 		engineConfiguration->passiveTcRecoveryRate = 0;
 		for (int i = 0; i < PASSIVE_TC_CURVE_SIZE; i++) {
-			engineConfiguration->passiveTcCurveRpm[i] = 5000;
-			engineConfiguration->passiveTcCurveShaft[i] = 2000;
+			config->passiveTcCurveRpm[i] = 5000;
+			config->passiveTcCurveShaft[i] = 2000;
 		}
 
 		drag().onEngineStop();
@@ -94,8 +94,8 @@ TEST(PassiveTc, offByDefault) {
 }
 
 TEST_F(PassiveTcTest, onlyDuringRun) {
-	setTable(engineConfiguration->passiveTcTimingTable, -4);
-	setTable(engineConfiguration->passiveTcCutTable, 30);
+	setTable(config->passiveTcTimingTable, -4);
+	setTable(config->passiveTcCutTable, 30);
 	step(STEP_MS);
 	EXPECT_FALSE(ptc().passiveTcArmed);
 	EXPECT_EQ(0, ptc().getTimingAdder());
@@ -109,10 +109,10 @@ TEST_F(PassiveTcTest, onlyDuringRun) {
 
 TEST_F(PassiveTcTest, tablesByGearAndTime) {
 	// gear 2 row: 0 s -> -6 deg / 40 %, 0.25 s -> -2 deg / 20 %
-	engineConfiguration->passiveTcTimingTable[1][0] = -6;
-	engineConfiguration->passiveTcTimingTable[1][1] = -2;
-	engineConfiguration->passiveTcCutTable[1][0] = 40;
-	engineConfiguration->passiveTcCutTable[1][1] = 20;
+	config->passiveTcTimingTable[1][0] = -6;
+	config->passiveTcTimingTable[1][1] = -2;
+	config->passiveTcCutTable[1][0] = 40;
+	config->passiveTcCutTable[1][1] = 20;
 	drag().luaDragGear = 2;
 	startRun();
 	wait(120);
@@ -127,8 +127,8 @@ TEST_F(PassiveTcTest, fallbackGearForTheTables) {
 	engineConfiguration->dragGearSource = drag_gear_source_e::Detected;
 	engineConfiguration->dragGearFallback = 3;
 	Sensor::setMockValue(SensorType::DetectedGear, 0);
-	engineConfiguration->passiveTcCutTable[2][0] = 25;
-	engineConfiguration->passiveTcCutTable[2][1] = 25;
+	config->passiveTcCutTable[2][0] = 25;
+	config->passiveTcCutTable[2][1] = 25;
 	startRun();
 	EXPECT_EQ(3, drag().getDragGear());
 	EXPECT_NEAR(0.25, ptc().getSparkSkipRatio(), 1e-4);
@@ -138,8 +138,8 @@ TEST_F(PassiveTcTest, throughTheArbiterAndTiming) {
 	setWholeTimingTable(20);
 	initIgnitionAdvanceControl();
 	engineConfiguration->useHardSkipInTraction = true;
-	setTable(engineConfiguration->passiveTcTimingTable, -4);
-	setTable(engineConfiguration->passiveTcCutTable, 30);
+	setTable(config->passiveTcTimingTable, -4);
+	setTable(config->passiveTcCutTable, 30);
 	startRun();
 
 	engine->engineState.updateSparkSkip();
@@ -178,7 +178,7 @@ TEST_F(PassiveTcTest, engineRpmCurve) {
 
 TEST_F(PassiveTcTest, tableAndCurveCutsAddUp) {
 	engineConfiguration->passiveTcSource = passive_tc_source_e::EngineRpm;
-	setTable(engineConfiguration->passiveTcCutTable, 80);
+	setTable(config->passiveTcCutTable, 80);
 	startRun();
 	Sensor::setMockValue(SensorType::Rpm, 6200);
 	step(STEP_MS);
@@ -235,7 +235,7 @@ TEST_F(PassiveTcTest, unconfirmedLaunchStillActs) {
 	engineConfiguration->launchConfirmSpeed = 5;
 	engineConfiguration->launchRejectUnconfirmed = false;
 	Sensor::setInvalidMockValue(SensorType::VehicleSpeed);
-	setTable(engineConfiguration->passiveTcCutTable, 30);
+	setTable(config->passiveTcCutTable, 30);
 	engineConfiguration->launchSpeedThreshold = 0;
 	engine->launchController.luaLaunchState = true;
 	step(STEP_MS);

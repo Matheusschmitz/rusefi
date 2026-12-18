@@ -22,13 +22,13 @@ void ActiveTractionControl::setDefaultConfiguration() {
 	engineConfiguration->activeTcRecoveryRate = 200;
 	static const uint8_t speedBins[ACTIVE_TC_SPEED_SIZE] = { 10, 30, 60, 100, 150, 200 };
 	for (int i = 0; i < ACTIVE_TC_SPEED_SIZE; i++) {
-		engineConfiguration->activeTcSpeedBins[i] = speedBins[i];
+		config->activeTcSpeedBins[i] = speedBins[i];
 	}
 	for (int gear = 0; gear < ACTIVE_TC_GEAR_SIZE; gear++) {
-		engineConfiguration->activeTcGearBins[gear] = gear + 1;
+		config->activeTcGearBins[gear] = gear + 1;
 		for (int s = 0; s < ACTIVE_TC_SPEED_SIZE; s++) {
 			// a starting point: less slip in higher gears
-			engineConfiguration->activeTcTargetTable[gear][s] = std::max(6, 20 - 3 * gear);
+			config->activeTcTargetTable[gear][s] = std::max(6, 20 - 3 * gear);
 		}
 	}
 }
@@ -92,8 +92,8 @@ void ActiveTractionControl::update(efitick_t nowNt) {
 
 	const uint8_t dragGear = drag.getDragGear();
 	const float gear = dragGear >= 1 ? dragGear : clampF(1, cfg->dragGearFallback, 6);
-	activeTcTarget = interpolate3d(cfg->activeTcTargetTable,
-		cfg->activeTcGearBins, gear, cfg->activeTcSpeedBins, speed.Value) * m_knob / 100;
+	activeTcTarget = interpolate3d(config->activeTcTargetTable,
+		config->activeTcGearBins, gear, config->activeTcSpeedBins, speed.Value) * m_knob / 100;
 
 	const float dt = m_hasPrevious ? NT2US(nowNt - m_prevNt) / 1e6f : 0;
 	const float slipRate = m_hasPrevious && dt > 0 ? (activeTcSlip - m_prevSlip) / dt : 0;

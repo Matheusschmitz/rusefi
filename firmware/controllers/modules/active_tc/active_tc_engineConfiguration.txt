@@ -12,6 +12,3 @@ uint16_t autoscale activeTcD;Reduction per 100 %/s of slip rise.;"%", 0.1, 0, 0,
 uint8_t activeTcMaxRetard;Timing removed at 100 % reduction. From 0 to 100 % the reduction retards timing.;"deg", 1, 0, 0, 40, 0
 uint8_t activeTcMaxCut;Spark cut at 200 % reduction. From 100 to 200 % the reduction cuts sparks.;"%", 1, 0, 0, 100, 0
 uint16_t activeTcRecoveryRate;The reduction rises at once and returns at this rate. Zero returns at once.;"%/s", 1, 0, 0, 10000, 0
-uint8_t[ACTIVE_TC_GEAR_SIZE] activeTcGearBins;;"gear", 1, 0, 0, 10, 0
-uint8_t[ACTIVE_TC_SPEED_SIZE] activeTcSpeedBins;;"kph", 1, 0, 0, 255, 0
-uint8_t[ACTIVE_TC_GEAR_SIZE x ACTIVE_TC_SPEED_SIZE] autoscale activeTcTargetTable;Slip target by drag gear and vehicle speed.;"%", 0.5, 0, 0, 100, 1

@@ -2609,6 +2609,11 @@ split_lines@@BOARD_CONFIG_FROM_FILE@@
 
 	KnockGain[MAX_CYLINDER_COUNT iterate] knockGains
 include_file controllers/modules/fuel_pump/fuel_pump_tables.txt
+include_file controllers/modules/drag_sequencer/drag_sequencer_tables.txt
+include_file controllers/algo/launch_cut_tables.txt
+include_file controllers/modules/engine_accel_tc/engine_accel_tc_tables.txt
+include_file controllers/modules/passive_tc/passive_tc_tables.txt
+include_file controllers/modules/active_tc/active_tc_tables.txt
 end_struct
 
 #define PPS_OK_INDICATOR "Pedal OK"

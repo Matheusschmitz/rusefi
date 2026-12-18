@@ -1,0 +1,4 @@
+! Launch cut proportional curve. Arrays live in persistent_config_s, not engine_configuration_s: engine_configuration_s
+! has a second copy in SRAM (activeConfiguration), see [tag:drag_ccm_budget]. Reached as config->.
+uint16_t[6] launchCutCurveBins;Proportional: RPM above Launch RPM - must increase.;"rpm", 1, 0, 0, 3000, 0
+uint8_t[6] launchCutCurve;Proportional: share of sparks cut.;"%", 1, 0, 0, 100, 0

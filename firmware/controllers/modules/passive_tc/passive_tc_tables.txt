@@ -1,0 +1,9 @@
+! Passive traction control tables and curves. Arrays live in persistent_config_s, not engine_configuration_s: engine_configuration_s
+! has a second copy in SRAM (activeConfiguration), see [tag:drag_ccm_budget]. Reached as config->.
+uint8_t[PASSIVE_TC_GEAR_SIZE] passiveTcGearBins;;"gear", 1, 0, 0, 10, 0
+uint16_t[PASSIVE_TC_TIME_SIZE] autoscale passiveTcTimeBins;;"s", 0.01, 0, 0, 600, 2
+int8_t[PASSIVE_TC_GEAR_SIZE x PASSIVE_TC_TIME_SIZE] autoscale passiveTcTimingTable;Timing added by drag gear and time since launch. Negative removes timing.;"deg", 0.5, 0, -60, 60, 1
+uint8_t[PASSIVE_TC_GEAR_SIZE x PASSIVE_TC_TIME_SIZE] passiveTcCutTable;Spark cut by drag gear and time since launch.;"%", 1, 0, 0, 100, 0
+uint16_t[PASSIVE_TC_CURVE_SIZE] autoscale passiveTcCurveTime;;"s", 0.01, 0, 0, 600, 2
+uint16_t[PASSIVE_TC_CURVE_SIZE] passiveTcCurveRpm;Engine RPM target by time since launch.;"rpm", 1, 0, 0, 15000, 0
+uint16_t[PASSIVE_TC_CURVE_SIZE] passiveTcCurveShaft;Output shaft speed target by time since launch.;"rpm", 1, 0, 0, 15000, 0

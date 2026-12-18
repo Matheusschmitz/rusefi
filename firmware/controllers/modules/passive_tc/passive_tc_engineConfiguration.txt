@@ -12,10 +12,3 @@ uint16_t autoscale passiveTcP;Curve: reduction per 100 rpm above the curve plus 
 uint8_t passiveTcMaxRetard;Curve: timing removed at 100 % reduction. From 0 to 100 % the reduction retards timing.;"deg", 1, 0, 0, 40, 0
 uint8_t passiveTcMaxCut;Curve: spark cut at 200 % reduction. From 100 to 200 % the reduction cuts sparks.;"%", 1, 0, 0, 100, 0
 uint16_t passiveTcRecoveryRate;Curve: the reduction rises at once and returns at this rate. Zero returns at once.;"%/s", 1, 0, 0, 10000, 0
-uint8_t[PASSIVE_TC_GEAR_SIZE] passiveTcGearBins;;"gear", 1, 0, 0, 10, 0
-uint16_t[PASSIVE_TC_TIME_SIZE] autoscale passiveTcTimeBins;;"s", 0.01, 0, 0, 600, 2
-int8_t[PASSIVE_TC_GEAR_SIZE x PASSIVE_TC_TIME_SIZE] autoscale passiveTcTimingTable;Timing added by drag gear and time since launch. Negative removes timing.;"deg", 0.5, 0, -60, 60, 1
-uint8_t[PASSIVE_TC_GEAR_SIZE x PASSIVE_TC_TIME_SIZE] passiveTcCutTable;Spark cut by drag gear and time since launch.;"%", 1, 0, 0, 100, 0
-uint16_t[PASSIVE_TC_CURVE_SIZE] autoscale passiveTcCurveTime;;"s", 0.01, 0, 0, 600, 2
-uint16_t[PASSIVE_TC_CURVE_SIZE] passiveTcCurveRpm;Engine RPM target by time since launch.;"rpm", 1, 0, 0, 15000, 0
-uint16_t[PASSIVE_TC_CURVE_SIZE] passiveTcCurveShaft;Output shaft speed target by time since launch.;"rpm", 1, 0, 0, 15000, 0

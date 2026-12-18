@@ -1,0 +1,5 @@
+! Drag gear per-gear controls. Arrays live in persistent_config_s, not engine_configuration_s: engine_configuration_s
+! has a second copy in SRAM (activeConfiguration), see [tag:drag_ccm_budget]. Reached as config->.
+uint16_t[6 iterate] dragGearRpmLimit;Per-gear RPM limit - every spark is cut at and above it. Zero disables the limit for that gear.;"rpm", 1, 0, 0, 15000, 0
+int8_t[6 iterate] dragGearTimingAdder;Per-gear ignition timing added to the running advance.;"deg", 1, 0, -20, 20, 0
+int8_t[6 iterate] dragGearBoostTargetAdder;Per-gear closed loop boost target adder.;"kPa", 1, 0, -100, 100, 0

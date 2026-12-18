@@ -71,7 +71,7 @@ protected:
 TEST_F(DragGearTest, disabledSequencerIsNeutral) {
 	engineConfiguration->dragSequencerEnabled = false;
 	engineConfiguration->dragGearSource = drag_gear_source_e::Lua;
-	engineConfiguration->dragGearTimingAdder[1] = -3;
+	config->dragGearTimingAdder[1] = -3;
 	drag().luaDragGear = 2;
 	step(10);
 	EXPECT_EQ(0, drag().getDragGear());
@@ -197,7 +197,7 @@ TEST_F(DragGearTest, luaSourceAndReset) {
 
 TEST_F(DragGearTest, gearRpmLimitCutsThroughTheArbiter) {
 	engineConfiguration->dragGearSource = drag_gear_source_e::Lua;
-	engineConfiguration->dragGearRpmLimit[1] = 6000;
+	config->dragGearRpmLimit[1] = 6000;
 	drag().luaDragGear = 2;
 
 	Sensor::setMockValue(SensorType::Rpm, 5900);
@@ -231,7 +231,7 @@ TEST_F(DragGearTest, timingAdder) {
 	setWholeTimingTable(20);
 	initIgnitionAdvanceControl();
 	engineConfiguration->dragGearSource = drag_gear_source_e::Lua;
-	engineConfiguration->dragGearTimingAdder[0] = -4;
+	config->dragGearTimingAdder[0] = -4;
 	EXPECT_NEAR(20, getRunningAdvance(3000, 50), EPS4D);
 
 	drag().luaDragGear = 1;
@@ -245,7 +245,7 @@ TEST_F(DragGearTest, boostTargetAdder) {
 	engineConfiguration->boostType = CLOSED_LOOP;
 	Sensor::setMockValue(SensorType::DriverThrottleIntent, 80);
 	engineConfiguration->dragGearSource = drag_gear_source_e::Lua;
-	engineConfiguration->dragGearBoostTargetAdder[2] = 15;
+	config->dragGearBoostTargetAdder[2] = 15;
 	auto& boost = engine->module<BoostController>().unmock();
 
 	const float base = boost.getSetpoint().value_or(-1000);

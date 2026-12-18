@@ -33,8 +33,8 @@ float ratioAt(float rpm) {
 void setupProportional() {
 	engineConfiguration->launchCutMode = launch_cut_mode_e::Proportional;
 	engineConfiguration->launchCutFullAbove = 600;
-	copyArray(engineConfiguration->launchCutCurveBins, { 0, 100, 200, 300, 400, 500 });
-	copyArray(engineConfiguration->launchCutCurve, { 20, 40, 60, 80, 90, 100 });
+	copyArray(config->launchCutCurveBins, { 0, 100, 200, 300, 400, 500 });
+	copyArray(config->launchCutCurve, { 20, 40, 60, 80, 90, 100 });
 }
 
 TEST(LaunchCutModes, defaultsKeepLegacyFullCut) {
@@ -160,7 +160,7 @@ TEST(LaunchCutModes, invalidSettingsFallBackToFullCut) {
 	EXPECT_EQ(nullptr, getLaunchCutModeError());
 
 	// curve RPM not increasing
-	engineConfiguration->launchCutCurveBins[3] = engineConfiguration->launchCutCurveBins[2];
+	config->launchCutCurveBins[3] = config->launchCutCurveBins[2];
 	EXPECT_NE(nullptr, getLaunchCutModeError());
 	EXPECT_EQ(1, ratioAt(LAUNCH_RPM + 150));
 	setupProportional();

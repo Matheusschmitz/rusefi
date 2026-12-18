@@ -27,8 +27,8 @@ protected:
 
 		engineConfiguration->passiveTcEnabled = true;
 		engineConfiguration->passiveTcSource = passive_tc_source_e::TablesOnly;
-		setTable(engineConfiguration->passiveTcTimingTable, -6);
-		setTable(engineConfiguration->passiveTcCutTable, 30);
+		setTable(config->passiveTcTimingTable, -6);
+		setTable(config->passiveTcCutTable, 30);
 
 		engine->module<DragSequencer>().unmock().luaDragGear = 1;
 		engine->launchController.luaLaunchState = false;

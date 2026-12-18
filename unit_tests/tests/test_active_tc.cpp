@@ -39,7 +39,7 @@ protected:
 		engineConfiguration->activeTcMaxRetard = 10;
 		engineConfiguration->activeTcMaxCut = 50;
 		engineConfiguration->activeTcRecoveryRate = 0;
-		setTable(engineConfiguration->activeTcTargetTable, 10);
+		setTable(config->activeTcTargetTable, 10);
 
 		drag().onEngineStop();
 		drag().luaDragGear = 1;
@@ -187,8 +187,8 @@ TEST_F(ActiveTcTest, invalidSlipAndLowSpeedDisable) {
 
 TEST_F(ActiveTcTest, targetByGearAndSpeedAndKnob) {
 	// gear 2: 6 % at 30 kph, 12 % at 60 kph
-	engineConfiguration->activeTcTargetTable[1][1] = 6;
-	engineConfiguration->activeTcTargetTable[1][2] = 12;
+	config->activeTcTargetTable[1][1] = 6;
+	config->activeTcTargetTable[1][2] = 12;
 	drag().luaDragGear = 2;
 	startRun();
 	Sensor::setMockValue(SensorType::VehicleSpeed, 45);
@@ -275,8 +275,8 @@ TEST_F(ActiveTcTest, withPassiveTheLargerRequestWins) {
 	engineConfiguration->useHardSkipInTraction = false;
 	engineConfiguration->passiveTcEnabled = true;
 	engineConfiguration->passiveTcSource = passive_tc_source_e::TablesOnly;
-	setTable(engineConfiguration->passiveTcTimingTable, -4);
-	setTable(engineConfiguration->passiveTcCutTable, 30);
+	setTable(config->passiveTcTimingTable, -4);
+	setTable(config->passiveTcCutTable, 30);
 	auto& ptc = engine->module<PassiveTractionControl>().unmock();
 	startRun();
 
@@ -308,7 +308,7 @@ TEST_F(ActiveTcTest, withPassiveTheLargerRequestWins) {
 	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::ActiveTraction), engine->engineState.torqueReductionSparkCutOwner);
 
 	// a positive passive value is an advance from the table and still adds
-	setTable(engineConfiguration->passiveTcTimingTable, 2);
+	setTable(config->passiveTcTimingTable, 2);
 	slip(10);
 	step(STEP_MS);
 	ptc.update(getTimeNowNt());

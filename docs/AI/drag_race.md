@@ -317,6 +317,10 @@ the drag state and settings small:
 
 - `EngineAccelTractionControl::BoundarySample` stores the low 32 bits of the tick (8 bytes a
   sample); it is the largest part of the module state.
+- Arrays (tables, curves, per-gear values) live in `persistent_config_s` through the
+  `*_tables.txt` includes and are read as `config->`. Fields of `engine_configuration_s` have
+  a second copy in main SRAM (`activeConfiguration`, used to detect hardware changes), so a
+  table there costs its size twice.
 
 ## Tests
 

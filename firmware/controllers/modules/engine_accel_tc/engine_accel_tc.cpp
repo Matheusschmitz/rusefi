@@ -28,14 +28,14 @@ void EngineAccelTractionControl::setDefaultConfiguration() {
 	engineConfiguration->engineAccelShiftBlanking = 300;
 	engineConfiguration->engineAccelMaxPhysical = 60000;
 	for (int i = 0; i < ENGINE_ACCEL_GEAR_SIZE; i++) {
-		engineConfiguration->engineAccelGearBins[i] = i + 1;
+		config->engineAccelGearBins[i] = i + 1;
 	}
 	static const float timeBins[ENGINE_ACCEL_TIME_SIZE] = { 0, 0.25, 0.5, 1, 1.5, 2, 3, 5 };
-	copyArray(engineConfiguration->engineAccelTimeBins, timeBins);
+	copyArray(config->engineAccelTimeBins, timeBins);
 	for (int gear = 0; gear < ENGINE_ACCEL_GEAR_SIZE; gear++) {
 		for (int t = 0; t < ENGINE_ACCEL_TIME_SIZE; t++) {
 			// a placeholder: fill from logs of good runs
-			engineConfiguration->engineAccelLimitTable[gear][t] = 8000 / (gear + 1);
+			config->engineAccelLimitTable[gear][t] = 8000 / (gear + 1);
 		}
 	}
 }
@@ -269,9 +269,9 @@ void EngineAccelTractionControl::update(efitick_t nowNt) {
 	}
 
 	const float gear = dragGear >= 1 ? dragGear : clampF(1, cfg->dragGearFallback, 6);
-	engineAccelLimit = interpolate3d(cfg->engineAccelLimitTable,
-		cfg->engineAccelGearBins, gear,
-		cfg->engineAccelTimeBins, drag.getTimeSinceLaunch());
+	engineAccelLimit = interpolate3d(config->engineAccelLimitTable,
+		config->engineAccelGearBins, gear,
+		config->engineAccelTimeBins, drag.getTimeSinceLaunch());
 
 	if (fresh) {
 		// time since the previous reduction update, at most a few fast callback periods

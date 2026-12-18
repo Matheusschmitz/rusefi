@@ -59,7 +59,7 @@ protected:
 		engineConfiguration->engineAccelMaxPhysical = 30000;
 		for (int gear = 0; gear < ENGINE_ACCEL_GEAR_SIZE; gear++) {
 			for (int t = 0; t < ENGINE_ACCEL_TIME_SIZE; t++) {
-				engineConfiguration->engineAccelLimitTable[gear][t] = 5000;
+				config->engineAccelLimitTable[gear][t] = 5000;
 			}
 		}
 
@@ -244,8 +244,8 @@ TEST_F(EngineAccelTcTest, integralGrowsAndDecays) {
 }
 
 TEST_F(EngineAccelTcTest, limitByGearAndTime) {
-	engineConfiguration->engineAccelLimitTable[1][0] = 2000;
-	engineConfiguration->engineAccelLimitTable[1][1] = 4000;
+	config->engineAccelLimitTable[1][0] = 2000;
+	config->engineAccelLimitTable[1][1] = 4000;
 	drag().luaDragGear = 2;
 	startRun();
 	// time since launch close to 0
@@ -258,8 +258,8 @@ TEST_F(EngineAccelTcTest, limitByGearAndTime) {
 
 TEST_F(EngineAccelTcTest, unknownGearUsesTheFallback) {
 	engineConfiguration->dragGearFallback = 3;
-	engineConfiguration->engineAccelLimitTable[2][0] = 1234;
-	engineConfiguration->engineAccelLimitTable[2][1] = 1234;
+	config->engineAccelLimitTable[2][0] = 1234;
+	config->engineAccelLimitTable[2][1] = 1234;
 	engineConfiguration->dragGearSource = drag_gear_source_e::Detected;
 	Sensor::setMockValue(SensorType::DetectedGear, 0);
 	startRun();
