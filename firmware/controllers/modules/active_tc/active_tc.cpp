@@ -95,10 +95,10 @@ void ActiveTractionControl::update(efitick_t nowNt) {
 	activeTcTarget = interpolate3d(config->activeTcTargetTable,
 		config->activeTcGearBins, gear, config->activeTcSpeedBins, speed.Value) * m_knob / 100;
 
-	const float dt = m_hasPrevious ? NT2US(nowNt - m_prevNt) / 1e6f : 0;
+	const float dt = m_hasPrevious ? NT2US(static_cast<int32_t>(static_cast<uint32_t>(nowNt) - m_prevNt)) / 1e6f : 0;
 	const float slipRate = m_hasPrevious && dt > 0 ? (activeTcSlip - m_prevSlip) / dt : 0;
 	m_hasPrevious = true;
-	m_prevNt = nowNt;
+	m_prevNt = static_cast<uint32_t>(nowNt);
 	m_prevSlip = activeTcSlip;
 
 	const float error = activeTcSlip - activeTcTarget;

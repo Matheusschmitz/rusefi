@@ -69,30 +69,31 @@ private:
 		uint32_t nt;
 		float angle;
 	};
+	// Members are grouped by size so the class has no alignment padding.
 	BoundarySample m_samples[SAMPLE_COUNT];
+	efitick_t m_lastToothNt = 0;
+	// published by the trigger context under a sequence lock (odd while writing)
+	volatile efitick_t m_isrSampleNt = 0;
+	volatile float m_isrAccel = 0;
+	volatile uint32_t m_isrSeq = 0;
+	volatile uint16_t m_isrWindow = 0;
+	volatile bool m_resetSamples = false;
 	uint8_t m_sampleHead = 0;
 	uint8_t m_sampleCount = 0;
 	bool m_haveTooth = false;
 	float m_lastPhase = 0;
 	float m_angle = 0;
 	int32_t m_lastBoundary = 0;
-	efitick_t m_lastToothNt = 0;
-	volatile bool m_resetSamples = false;
-	// published by the trigger context under a sequence lock (odd while writing)
-	volatile float m_isrAccel = 0;
-	volatile efitick_t m_isrSampleNt = 0;
-	volatile uint16_t m_isrWindow = 0;
-	volatile uint32_t m_isrSeq = 0;
 
 	// fast callback state
-	uint32_t m_lastSeq = 0;
-	bool m_hasPrevious = false;
 	efitick_t m_prevNt = 0;
-	bool m_filterPrimed = false;
-	float m_integral = 0;
-	bool m_hasReductionNt = false;
 	efitick_t m_reductionNt = 0;
-	uint8_t m_prevGear = 0;
-	bool m_blankingTimerStarted = false;
 	efitick_t m_blankingStartNt = 0;
+	uint32_t m_lastSeq = 0;
+	float m_integral = 0;
+	bool m_hasPrevious = false;
+	bool m_filterPrimed = false;
+	bool m_hasReductionNt = false;
+	bool m_blankingTimerStarted = false;
+	uint8_t m_prevGear = 0;
 };

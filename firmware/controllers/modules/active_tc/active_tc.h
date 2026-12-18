@@ -47,7 +47,9 @@ private:
 
 	float m_knob = 100;
 	float m_integral = 0;
-	bool m_hasPrevious = false;
 	float m_prevSlip = 0;
-	efitick_t m_prevNt = 0;
+	// low 32 bits of the tick: refreshed on every update or cleared by reset(), so the interval
+	// stays far below the wrap. Saves CCM on F4, see [tag:drag_ccm_budget].
+	uint32_t m_prevNt = 0;
+	bool m_hasPrevious = false;
 };

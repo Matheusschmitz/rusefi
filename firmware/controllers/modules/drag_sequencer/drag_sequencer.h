@@ -81,23 +81,24 @@ private:
 	void updateRun(efitick_t nowNt);
 	bool speedLaunchDetected() const;
 
+	// grouped by size: Engine and its modules live in CCM on F4, see [tag:drag_ccm_budget]
+	// shift counter
+	float m_peakRpm = 0;
+	bool m_prevFlatShift = false;
 	bool m_releasePending = false;
-	efitick_t m_releaseStartNt = 0;
-	efitick_t m_launchNt = 0;
-	// end of STAGED, for sources detected just after the launch input was released
-	Timer m_sinceStaged;
 	bool m_wasStaged = false;
-	Timer m_belowEndTps;
 	bool m_belowEndTpsActive = false;
 	bool m_prevSpeedBelowDetect = true;
-
 	// detected gear confirmation
 	uint8_t m_confirmedDetectedGear = 0;
 	uint8_t m_candidateGear = 0;
 	bool m_candidatePending = false;
+
+	efitick_t m_releaseStartNt = 0;
+	efitick_t m_launchNt = 0;
 	efitick_t m_candidateSinceNt = 0;
-	// shift counter
-	float m_peakRpm = 0;
 	efitick_t m_lastShiftNt = 0;
-	bool m_prevFlatShift = false;
+	// end of STAGED, for sources detected just after the launch input was released
+	Timer m_sinceStaged;
+	Timer m_belowEndTps;
 };

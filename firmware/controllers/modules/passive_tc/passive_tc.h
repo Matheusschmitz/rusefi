@@ -44,6 +44,8 @@ private:
 	void reset();
 	float curveExcess(float timeSinceLaunch);
 
+	// low 32 bits of the tick: refreshed on every update or cleared by reset(), so the interval
+	// stays far below the wrap. Saves CCM on F4, see [tag:drag_ccm_budget].
+	uint32_t m_prevNt = 0;
 	bool m_hasPrevious = false;
-	efitick_t m_prevNt = 0;
 };

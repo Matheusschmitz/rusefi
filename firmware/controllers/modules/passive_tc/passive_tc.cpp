@@ -94,9 +94,9 @@ void PassiveTractionControl::update(efitick_t nowNt) {
 	passiveTcExcess = curveExcess(t);
 	const float target = clampF(0, cfg->passiveTcP * passiveTcExcess / 100, MAX_REDUCTION);
 
-	const float dt = m_hasPrevious ? NT2US(nowNt - m_prevNt) / 1e6f : 0;
+	const float dt = m_hasPrevious ? NT2US(static_cast<int32_t>(static_cast<uint32_t>(nowNt) - m_prevNt)) / 1e6f : 0;
 	m_hasPrevious = true;
-	m_prevNt = nowNt;
+	m_prevNt = static_cast<uint32_t>(nowNt);
 	if (target >= passiveTcReduction || cfg->passiveTcRecoveryRate == 0) {
 		passiveTcReduction = target;
 	} else {

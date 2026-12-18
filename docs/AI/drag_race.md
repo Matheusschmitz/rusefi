@@ -324,6 +324,8 @@ the drag state and settings small:
 - Drag time axes are bytes of 0.05 s (up to 12.75 s; later times hold the last column), the
   engine acceleration limit is a byte of 100 rpm/s and the passive RPM targets are bytes of
   100 rpm on 8 points.
+- Module members are grouped by size to avoid alignment padding; intervals that are refreshed
+  every update (passive and active TC `m_prevNt`) keep only the low 32 bits of the tick.
 
 ## Tests
 
