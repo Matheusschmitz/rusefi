@@ -32,6 +32,7 @@
 #include "drag_sequencer_state_generated.h"
 #include <rusefi/timer.h>
 
+// [tag:drag_menu] dragStateList in tunerstudio.template.ini names these values - keep the order
 enum class drag_state_e : uint8_t {
 	Normal = 0,
 	Burnout = 1,

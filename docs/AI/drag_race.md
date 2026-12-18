@@ -282,6 +282,20 @@ did not anticipate, such as a track with less grip than the calibration run.
 Calibrate the passive table slightly early: it has to remove torque before the
 spin it prevents, not when the spin of a reference run was seen.
 
+## TunerStudio menu
+
+`[tag:drag_menu]` The "Drag Race" menu (`top_level_menu.ini`, shown with
+`ts_show_rolling_launch`) lists the run in the order the driver uses it:
+Drag Dashboard (live gauges plus state, launch boost, gear limit and the owner
+of the current spark cut and timing retard), Checklist and Faults, Run
+Sequence, Burnout, Launch Control, Rolling Launch, the passive time tables,
+Drag Gear, Flat Shift, the two closed-loop traction controls and Run Log. The
+settings dialogs are defined once in `tunerstudio.template.ini` and stay
+reachable from the Advanced and controller menus. `dragStateList` and
+`torqueOwnerList` in the template must follow `drag_state_e` and
+`TorqueReductionOwner`. The Run Sequence dialog is the only place the launch
+detection, confirmation and run-end settings appear.
+
 ## Run log
 
 With `sdLogDuringDragRun` the SD card logs from burnout to the end of the run,

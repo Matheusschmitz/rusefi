@@ -36,6 +36,7 @@
 #include <cstdint>
 
 // Values are logged as torqueReductionSparkCutOwner: append only, never renumber.
+// [tag:drag_menu] torqueOwnerList in tunerstudio.template.ini names these values - keep the order
 enum class TorqueReductionOwner : uint8_t {
 	None = 0,
 	Lua = 1,
