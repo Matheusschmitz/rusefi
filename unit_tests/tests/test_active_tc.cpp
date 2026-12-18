@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "active_tc.h"
+#include "passive_tc.h"
 #include "drag_sequencer.h"
 #include "burnout.h"
 
@@ -265,6 +266,53 @@ TEST_F(ActiveTcTest, replacesTheOpenLoopTablesAndUsesTheArbiter) {
 	step(STEP_MS);
 	EXPECT_NEAR(16, getRunningAdvance(3000, 50), 1e-3);
 	EXPECT_NEAR(0.5, engine->engineState.tractionControlSparkSkip, 1e-4);
+}
+
+// [tag:drag_traction_max] passive table and closed loop together: the larger request wins
+TEST_F(ActiveTcTest, withPassiveTheLargerRequestWins) {
+	setWholeTimingTable(20);
+	initIgnitionAdvanceControl();
+	engineConfiguration->useHardSkipInTraction = false;
+	engineConfiguration->passiveTcEnabled = true;
+	engineConfiguration->passiveTcSource = passive_tc_source_e::TablesOnly;
+	setTable(engineConfiguration->passiveTcTimingTable, -4);
+	setTable(engineConfiguration->passiveTcCutTable, 30);
+	auto& ptc = engine->module<PassiveTractionControl>().unmock();
+	startRun();
+
+	// no slip: the passive table alone
+	slip(10);
+	step(STEP_MS);
+	ptc.update(getTimeNowNt());
+	engine->engineState.updateSparkSkip();
+	EXPECT_NEAR(16, getRunningAdvance(3000, 50), 1e-3);
+	EXPECT_NEAR(0.3, engine->softSparkLimiter.getTargetSkipRatio(), 1e-4);
+	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::PassiveTraction), engine->engineState.torqueReductionSparkCutOwner);
+
+	// 6 points above the target: 60 % -> 6 degrees, more than the table, no active cut yet
+	slip(16);
+	step(STEP_MS);
+	ptc.update(getTimeNowNt());
+	engine->engineState.updateSparkSkip();
+	EXPECT_NEAR(14, getRunningAdvance(3000, 50), 1e-3);
+	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::ActiveTraction), engine->engineState.torqueReductionTimingOwner);
+	EXPECT_NEAR(0.3, engine->softSparkLimiter.getTargetSkipRatio(), 1e-4);
+
+	// 18 points above: 180 % -> full retard and a 40 % cut, more than the table's 30 %
+	slip(28);
+	step(STEP_MS);
+	ptc.update(getTimeNowNt());
+	engine->engineState.updateSparkSkip();
+	EXPECT_NEAR(10, getRunningAdvance(3000, 50), 1e-3);
+	EXPECT_NEAR(0.4, engine->softSparkLimiter.getTargetSkipRatio(), 1e-4);
+	EXPECT_EQ(static_cast<uint8_t>(TorqueReductionOwner::ActiveTraction), engine->engineState.torqueReductionSparkCutOwner);
+
+	// a positive passive value is an advance from the table and still adds
+	setTable(engineConfiguration->passiveTcTimingTable, 2);
+	slip(10);
+	step(STEP_MS);
+	ptc.update(getTimeNowNt());
+	EXPECT_NEAR(22, getRunningAdvance(3000, 50), 1e-3);
 }
 
 TEST_F(ActiveTcTest, suspendedDuringBurnout) {

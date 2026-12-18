@@ -42,6 +42,31 @@ TEST(TorqueReductionArbiter, legacyEquivalence) {
 	EXPECT_EQ(2 * 5 * 5 * 5 * 5 * 5 * 5, combinations);
 }
 
+// [tag:drag_traction_max] one tyre spin: the strongest drag traction request wins
+TEST(TorqueReductionArbiter, dragTractionRequestsTakeTheLargest) {
+	SparkCutRequests r;
+	r.engineAccel = 0.1f;
+	r.passiveTraction = 0.3f;
+	r.activeTraction = 0.2f;
+	auto decision = arbitrateSparkCut(r, false);
+	EXPECT_FLOAT_EQ(0.3f, decision.softRatio);
+	EXPECT_EQ(0, decision.hardRatio);
+	EXPECT_EQ(TorqueReductionOwner::PassiveTraction, decision.owner);
+
+	r.activeTraction = 0.45f;
+	decision = arbitrateSparkCut(r, true);
+	EXPECT_EQ(0, decision.softRatio);
+	EXPECT_FLOAT_EQ(0.45f, decision.hardRatio);
+	EXPECT_EQ(TorqueReductionOwner::ActiveTraction, decision.owner);
+
+	// the legacy slip table request still adds, and so do launch and Lua
+	r.traction = 0.1f;
+	r.launch = 0.2f;
+	r.luaHard = 0.05f;
+	decision = arbitrateSparkCut(r, true);
+	EXPECT_FLOAT_EQ(0.45f + 0.1f + 0.2f + 0.05f, decision.hardRatio);
+}
+
 TEST(TorqueReductionArbiter, noRequestsNoOwner) {
 	auto decision = arbitrateSparkCut({}, false);
 	EXPECT_EQ(0, decision.softRatio);

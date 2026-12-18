@@ -115,16 +115,16 @@ angle_t getRunningAdvance(float rpm, float engineLoad) {
     engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::Gear, -gearTiming);
     // [tag:engine_accel_tc] timing part of the engine acceleration traction control
     const float accelRetard = engine->module<EngineAccelTractionControl>().unmock().getTimingRetard();
-    advanceAngle -= accelRetard;
     engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::EngineAccel, accelRetard);
     // [tag:passive_tc] timing by time since launch, negative removes timing
     const float passiveTiming = engine->module<PassiveTractionControl>().unmock().getTimingAdder();
-    advanceAngle += passiveTiming;
     engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::PassiveTraction, -passiveTiming);
     // [tag:active_tc] closed loop slip control
     const float activeRetard = engine->module<ActiveTractionControl>().unmock().getTimingRetard();
-    advanceAngle -= activeRetard;
     engine->torqueReductionArbiter.reportTimingRetard(TorqueReductionOwner::ActiveTraction, activeRetard);
+    // [tag:drag_traction_max] the largest retard of the three wins, see torque_reduction_arbiter.h
+    advanceAngle += std::max(passiveTiming, 0.0f);
+    advanceAngle -= std::max({ accelRetard, activeRetard, -std::min(passiveTiming, 0.0f) });
   }
 #endif // EFI_LAUNCH_CONTROL
 

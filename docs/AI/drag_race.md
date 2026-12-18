@@ -198,8 +198,9 @@ unconfirmed launch (`launchUnconfirmed`) still acts.
   `passiveTcShaftInvalid`; with Both the engine RPM curve continues.
 - The table and curve cuts are summed (up to 100 %) and go through the torque
   reduction arbiter (`TorqueReductionOwner::PassiveTraction` = 9, on the limiter
-  selected by `useHardSkipInTraction`). The timing change (`passiveTcTiming`) is
-  added to the running advance.
+  selected by `useHardSkipInTraction`). A positive timing change
+  (`passiveTcTiming`) is added to the running advance; a negative one competes
+  with the other traction retards (below).
 
 Boost and throttle by time since launch use the existing blends with the "Time
 since launch" axis. The default curves are 15000 rpm, so selecting a curve
@@ -228,14 +229,32 @@ traction timing and spark skip tables (the ETB drop table stays).
   10, the limiter selected by `useHardSkipInTraction`).
 - **Gates**: only during Run unless `activeTcOutsideRun`; never during burnout;
   vehicle speed must be valid and at least `activeTcMinSpeed`
-  (`activeTcBelowMinSpeed`). Engine acceleration and passive traction control are
-  independent and cover standstill and sensor faults.
+  (`activeTcBelowMinSpeed`). Engine acceleration and passive traction control
+  cover standstill and sensor faults; with them enabled the strongest request
+  wins (see Combining the traction controls).
 
 The vehicle speed used for the target axis and minimum speed is `VehicleSpeed`;
 with a gearbox speed sensor on a rear-drive car that is a driven-wheel speed.
 Fuel cut and throttle/boost steps of the intervention ladder are not
 implemented. Settings: Active Traction Control (closed loop slip), next to the
 other traction control entries.
+
+## Combining the traction controls
+
+Engine acceleration, passive and active traction control can be enabled
+together; all three react to the same tyre spin, so the strongest wins
+(`[tag:drag_traction_max]`, `torque_reduction_arbiter.h`): the spark cut is the
+largest of the three requests and the timing retard the largest of the three
+retards (a negative `passiveTcTiming` counts as a retard). Summing would cut
+twice for one spin. The legacy slip-table traction control still adds on top.
+
+The intended combination is passive plus active: the passive table removes
+torque from t = 0, when wheel speeds cannot measure slip yet (below
+`activeTcMinSpeed` the front wheel gives no useful speed, and the launch hit
+spins the tyre in the first 0.1 s), and the closed loop corrects what the table
+did not anticipate, such as a track with less grip than the calibration run.
+Calibrate the passive table slightly early: it has to remove torque before the
+spin it prevents, not when the spin of a reference run was seen.
 
 ## Tests
 
@@ -258,7 +277,8 @@ tables by gear and time with the fallback gear, the arbiter and timing, the
 engine RPM curve and band, summed cuts, the recovery rate, the output shaft
 curve with an invalid shaft, and an unconfirmed launch.
 `unit_tests/tests/test_active_tc.cpp` covers the default, the Run gate, retard
-then cut, the inverted ratio, invalid slip and low or invalid speed, the target
+then cut, the combination with passive traction control, the inverted ratio,
+invalid slip and low or invalid speed, the target
 by gear and speed with the Lua knob and reload, the integral and derivative,
 the recovery rate, replacing the open loop tables through the arbiter, and
 burnout.

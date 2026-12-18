@@ -214,7 +214,10 @@ to the **hard** `SoftSparkLimiter`. The class name covers both limiters: the
 hard instance permits consecutive skips, including 100% cut; the soft instance
 forces a firing opportunity after each skip. Launch never uses that soft
 instance. Lua requests go to their own limiter and traction to the one selected
-by `useHardSkipInTraction`; the sums are not clamped. The arbiter publishes the
+by `useHardSkipInTraction`; the sums are not clamped. Engine acceleration,
+passive and active traction control are not summed: only the largest of the
+three is added to the traction request (`[tag:drag_traction_max]`, see
+`docs/AI/drag_race.md`). The arbiter publishes the
 resulting targets in percent (`torqueReductionSoftSparkCut`,
 `torqueReductionHardSparkCut`) and the request with the largest contribution
 (`torqueReductionSparkCutOwner`: 0 none, 1 Lua, 2 traction, 3 launch, 4 shift

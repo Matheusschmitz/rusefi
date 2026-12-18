@@ -11,12 +11,13 @@ SparkCutDecision arbitrateSparkCut(const SparkCutRequests& requests, bool tracti
 
 	result.softRatio = requests.luaSoft;
 	result.hardRatio = requests.luaHard;
+	// [tag:drag_traction_max] the drag traction controls react to the same spin: the strongest wins
+	const float tractionRatio = requests.traction + std::max({ requests.engineAccel,
+		requests.passiveTraction, requests.activeTraction });
 	if (tractionUsesHardLimiter) {
-		result.hardRatio += requests.traction + requests.engineAccel + requests.passiveTraction
-			+ requests.activeTraction;
+		result.hardRatio += tractionRatio;
 	} else {
-		result.softRatio += requests.traction + requests.engineAccel + requests.passiveTraction
-			+ requests.activeTraction;
+		result.softRatio += tractionRatio;
 	}
 	/*
 	 * Launch, rolling launch and shift torque reduction only use the hard limiter (see
